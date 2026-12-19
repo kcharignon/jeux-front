@@ -1,0 +1,27 @@
+# Dépendances et constructions
+node_modules/
+dist/
+coverage/
+.vite/
+*.tsbuildinfo
+
+# Rapports de tests
+playwright-report/
+test-results/
+blob-report/
+
+# Configuration locale et secrets : jamais dans git
+.env.local
+.env.*.local
+*.pem
+*.key
+
+# Éditeurs, systèmes
+.idea/
+.vscode/
+.DS_Store
+
+# Claude Code : réglages et espaces de travail locaux (les skills, eux, sont versionnés)
+/.claude/settings.local.json
+/.claude/worktrees/
+/.claude/scheduled_tasks.lock
