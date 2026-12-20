@@ -5,7 +5,12 @@
   "description": "Suivre une salle dont on est membre (créée ou rejointe en REST). `seq` : le dernier événement connu (le `seq` de la lecture REST, ou du dernier événement reçu) ; absent = pas d’état local.",
   "x-sens": "client vers serveur",
   "type": "object",
-  "required": ["v", "type", "id", "payload"],
+  "required": [
+    "v",
+    "type",
+    "id",
+    "payload"
+  ],
   "additionalProperties": false,
   "properties": {
     "v": {
@@ -19,7 +24,9 @@
     },
     "payload": {
       "type": "object",
-      "required": ["code"],
+      "required": [
+        "code"
+      ],
       "additionalProperties": false,
       "properties": {
         "code": {

@@ -5,7 +5,12 @@
   "description": "Une intention est traitée (même `id`). Pour `room.join`, il suit le `room.snapshot` ou les `room.event` manquants et porte le `seq` courant.",
   "x-sens": "serveur vers client",
   "type": "object",
-  "required": ["v", "type", "id", "payload"],
+  "required": [
+    "v",
+    "type",
+    "id",
+    "payload"
+  ],
   "additionalProperties": false,
   "properties": {
     "v": {

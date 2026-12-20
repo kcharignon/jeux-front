@@ -5,7 +5,11 @@
   "description": "Le ticket est accepté. Donne l’heure du serveur (pour régler un compte à rebours) et le rythme du battement de cœur.",
   "x-sens": "serveur vers client",
   "type": "object",
-  "required": ["v", "type", "payload"],
+  "required": [
+    "v",
+    "type",
+    "payload"
+  ],
   "additionalProperties": false,
   "properties": {
     "v": {
@@ -16,7 +20,12 @@
     },
     "payload": {
       "type": "object",
-      "required": ["version", "heureServeur", "pingSecondes", "silenceMaxSecondes"],
+      "required": [
+        "version",
+        "heureServeur",
+        "pingSecondes",
+        "silenceMaxSecondes"
+      ],
       "additionalProperties": false,
       "properties": {
         "version": {

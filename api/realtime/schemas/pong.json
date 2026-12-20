@@ -5,7 +5,12 @@
   "description": "Réponse à `ping` (même `id`).",
   "x-sens": "serveur vers client",
   "type": "object",
-  "required": ["v", "type", "id", "payload"],
+  "required": [
+    "v",
+    "type",
+    "id",
+    "payload"
+  ],
   "additionalProperties": false,
   "properties": {
     "v": {

@@ -3,6 +3,9 @@
   "type": "room.presence",
   "payload": {
     "code": "K7M2QX",
-    "presents": ["R4TQ8M2K", "W7ZN3C5B"]
+    "presents": [
+      "R4TQ8M2K",
+      "W7ZN3C5B"
+    ]
   }
 }

@@ -5,7 +5,11 @@
   "description": "Une intention est refusée (même `id` si on a pu le lire). Le `code` est stable, en majuscules, en français : le front le traduit.",
   "x-sens": "serveur vers client",
   "type": "object",
-  "required": ["v", "type", "payload"],
+  "required": [
+    "v",
+    "type",
+    "payload"
+  ],
   "additionalProperties": false,
   "properties": {
     "v": {
@@ -19,7 +23,9 @@
     },
     "payload": {
       "type": "object",
-      "required": ["code"],
+      "required": [
+        "code"
+      ],
       "additionalProperties": false,
       "properties": {
         "code": {

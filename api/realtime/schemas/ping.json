@@ -5,7 +5,12 @@
   "description": "Le client vérifie que la ligne vit. Réponse : `pong` (même `id`).",
   "x-sens": "client vers serveur",
   "type": "object",
-  "required": ["v", "type", "id", "payload"],
+  "required": [
+    "v",
+    "type",
+    "id",
+    "payload"
+  ],
   "additionalProperties": false,
   "properties": {
     "v": {

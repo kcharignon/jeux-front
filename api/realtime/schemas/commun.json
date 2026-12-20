@@ -39,7 +39,12 @@
     },
     "JoueurDansSalle": {
       "type": "object",
-      "required": ["id", "pseudo", "estHote", "estMoi"],
+      "required": [
+        "id",
+        "pseudo",
+        "estHote",
+        "estMoi"
+      ],
       "additionalProperties": false,
       "properties": {
         "id": {
@@ -60,7 +65,14 @@
     "Salle": {
       "description": "Même forme que le schéma `Salle` du contrat REST.",
       "type": "object",
-      "required": ["code", "capacite", "expireLe", "seq", "joueurs", "partie"],
+      "required": [
+        "code",
+        "capacite",
+        "expireLe",
+        "seq",
+        "joueurs",
+        "partie"
+      ],
       "additionalProperties": false,
       "properties": {
         "code": {
@@ -109,7 +121,10 @@
     "PartieEnCours": {
       "description": "Même forme que le schéma `PartieEnCours` du contrat REST.",
       "type": "object",
-      "required": ["jeu", "id"],
+      "required": [
+        "jeu",
+        "id"
+      ],
       "additionalProperties": false,
       "properties": {
         "jeu": {

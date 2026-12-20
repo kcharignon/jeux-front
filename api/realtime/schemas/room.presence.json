@@ -5,7 +5,11 @@
   "description": "Qui est connecté en ce moment (liste complète, remplace la précédente). Envoyé à chaque connexion ou déconnexion d’un membre. Pas de `seq` : état éphémère, jamais rejoué.",
   "x-sens": "serveur vers client",
   "type": "object",
-  "required": ["v", "type", "payload"],
+  "required": [
+    "v",
+    "type",
+    "payload"
+  ],
   "additionalProperties": false,
   "properties": {
     "v": {
@@ -16,7 +20,10 @@
     },
     "payload": {
       "type": "object",
-      "required": ["code", "presents"],
+      "required": [
+        "code",
+        "presents"
+      ],
       "additionalProperties": false,
       "properties": {
         "code": {

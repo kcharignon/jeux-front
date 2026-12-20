@@ -5,7 +5,11 @@
   "description": "La salle entière pour CE joueur : remplace tout état local de cette salle.",
   "x-sens": "serveur vers client",
   "type": "object",
-  "required": ["v", "type", "payload"],
+  "required": [
+    "v",
+    "type",
+    "payload"
+  ],
   "additionalProperties": false,
   "properties": {
     "v": {
@@ -16,7 +20,10 @@
     },
     "payload": {
       "type": "object",
-      "required": ["salle", "presents"],
+      "required": [
+        "salle",
+        "presents"
+      ],
       "additionalProperties": false,
       "properties": {
         "salle": {
