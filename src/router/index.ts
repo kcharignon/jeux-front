@@ -33,6 +33,13 @@ export function creerRouter(history: RouterHistory = createWebHistory()): Router
         component: () => import('../vues/DesignView.vue'),
         meta: { public: true },
       },
+      // L'atelier de dessin (la zone de dessin seule, sans salle) : public, comme le catalogue.
+      {
+        path: '/design/dessin',
+        name: 'atelier-dessin',
+        component: () => import('../vues/AtelierDessinView.vue'),
+        meta: { public: true },
+      },
       {
         path: '/:chemin(.*)*',
         name: 'introuvable',

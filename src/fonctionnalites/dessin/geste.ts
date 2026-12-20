@@ -36,20 +36,29 @@ export function versCase(
   return [Math.min(Math.max(colonne, 0), LARGEUR - 1), Math.min(Math.max(ligne, 0), HAUTEUR - 1)]
 }
 
+/**
+ * Au plus 500 points par trait cote serveur (docs/dessin.md) : un trait qui atteint ce nombre est ferme et le suivant repart
+ * du meme point, avec marge. Annuler defait alors le dernier de ces morceaux, pas tout le gribouillis.
+ */
+export const POINTS_PAR_TRAIT = 480
+
 const memeCase = (a: Point, b: Point) => a[0] === b[0] && a[1] === b[1]
 
 export class Geste {
-  private readonly points: Point[]
+  private points: Point[]
   private envoyes = 0
   private fini = false
+  /** Identifiant du trait en cours (le meme pour tous ses morceaux). */
+  private id: number | string
 
   constructor(
     private readonly reglage: Reglage,
-    /** Identifiant du trait (le meme pour tous ses morceaux). */
-    private readonly id: number | string,
     depart: Point,
+    /** Donne un identifiant de trait neuf (jamais deja utilise dans cette manche). */
+    private readonly nouvelId: () => number | string,
   ) {
     this.points = [depart]
+    this.id = reglage.outil === 'crayon' ? nouvelId() : 0
   }
 
   get outil(): OutilDessin {
@@ -61,17 +70,30 @@ export class Geste {
     return this.reglage.outil === 'crayon' && this.points.length > this.envoyes
   }
 
-  /** Le doigt ou la souris est maintenant sur cette case. */
-  deplacer(point: Point): void {
+  /**
+   * Le doigt ou la souris est maintenant sur cette case. Rend le morceau a envoyer tout de suite quand le trait a atteint son
+   * plafond de points (il est ferme ici et le suivant repart de cette case), sinon `null`.
+   */
+  deplacer(point: Point): ActionTrait | null {
     const dernier = this.points[this.points.length - 1] as Point
     if (this.reglage.outil === 'crayon') {
-      if (!memeCase(dernier, point)) this.points.push(point)
-    } else if (this.reglage.outil !== 'pot') {
+      if (memeCase(dernier, point)) return null
+      this.points.push(point)
+      if (this.points.length < POINTS_PAR_TRAIT) return null
+      const fermeture = this.morceau(true)
+      this.points = [point]
+      this.envoyes = 0
+      this.fini = false
+      this.id = this.nouvelId()
+      return fermeture
+    }
+    if (this.reglage.outil !== 'pot') {
       // Une forme ne garde que son point d'arrivee : seul le dernier compte.
       this.points[1] = point
     } else {
       this.points[0] = point
     }
+    return null
   }
 
   /**
@@ -97,16 +119,23 @@ export class Geste {
     }
   }
 
-  /** Le geste va jusqu'au bout : l'action finale (dernier morceau du trait, forme, remplissage), ou `null` si rien a dessiner. */
-  terminer(point: Point): Action | null {
-    this.deplacer(point)
+  /**
+   * Le geste va jusqu'au bout : les actions finales, dans l'ordre (dernier morceau du trait, forme ou remplissage ; rien si
+   * le geste ne dessine rien).
+   */
+  terminer(point: Point): Action[] {
+    const plafond = this.deplacer(point)
     const { outil, couleur, epaisseur, plein } = this.reglage
-    if (outil === 'crayon') return this.morceau(true)
-    if (outil === 'pot') {
+    let finale: Action | null
+    if (outil === 'crayon') {
+      finale = this.morceau(true)
+    } else if (outil === 'pot') {
       const [x, y] = this.points[0] as Point
-      return { op: 'remplir', x, y, couleur }
+      finale = { op: 'remplir', x, y, couleur }
+    } else {
+      finale = this.forme(outil, couleur, epaisseur, plein)
     }
-    return this.forme(outil, couleur, epaisseur, plein)
+    return [plafond, finale].filter((action) => action !== null)
   }
 
   /**
