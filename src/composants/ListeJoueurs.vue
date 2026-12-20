@@ -7,8 +7,16 @@ import UiIllustration from './UiIllustration.vue'
 // Les joueurs de la salle, dans l'ordre d'arrivee (qui ne change jamais, meme quand quelqu'un change de pseudo) : la cle
 // de liste est l'identifiant PUBLIC du membre, jamais le pseudo (il peut changer entre deux lectures). Sa propre ligne est un bouton : la toucher
 // ouvre « Changer de pseudo ». « Hote » et « toi » sont des MOTS : l'information ne tient jamais a la couleur du pion.
-defineProps<{ joueurs: readonly JoueurDansSalle[] }>()
+// `presents` : qui est connecte en ce moment (`null` : on ne sait pas, rien n'est montre). Un joueur hors ligne reste dans la
+// liste (il revient) : rond vide et mot « Hors ligne », jamais la couleur seule.
+const props = withDefaults(
+  defineProps<{ joueurs: readonly JoueurDansSalle[]; presents?: readonly string[] | null }>(),
+  { presents: null },
+)
 const emit = defineEmits<{ renommer: [] }>()
+
+const horsLigne = (joueur: JoueurDansSalle): boolean =>
+  props.presents !== null && !joueur.estMoi && !props.presents.includes(joueur.id)
 
 const COULEURS = ['menthe', 'corail', 'ambre', 'indigo', 'rose', 'ciel'] as const
 function styleDuPion(index: number) {
@@ -29,10 +37,28 @@ function styleDuPion(index: number) {
         "
         @click="joueur.estMoi && emit('renommer')"
       >
-        <UiIllustration nom="pion" class="size-10 shrink-0" :style="styleDuPion(index)" />
+        <UiIllustration
+          nom="pion"
+          class="size-10 shrink-0"
+          :class="horsLigne(joueur) && 'opacity-50'"
+          :style="styleDuPion(index)"
+        />
         <bdi class="min-w-0 flex-1 text-lg font-bold [overflow-wrap:anywhere]">{{
           joueur.pseudo
         }}</bdi>
+        <template v-if="presents !== null && !joueur.estMoi">
+          <span
+            v-if="horsLigne(joueur)"
+            class="flex shrink-0 items-center gap-1.5 text-sm text-doux"
+          >
+            <span class="size-3 rounded-full border-2 border-doux" aria-hidden="true" />
+            {{ t('salle.horsLigne') }}
+          </span>
+          <span v-else class="shrink-0">
+            <span class="block size-3 rounded-full bg-primaire" aria-hidden="true" />
+            <span class="sr-only">{{ t('salle.enLigne') }}</span>
+          </span>
+        </template>
         <UiEtiquette v-if="joueur.estHote">{{ t('salle.hote') }}</UiEtiquette>
         <UiEtiquette v-if="joueur.estMoi">{{ t('salle.toi') }}</UiEtiquette>
         <template v-if="joueur.estMoi">

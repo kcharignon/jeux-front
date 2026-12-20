@@ -6,9 +6,12 @@ import { creerQueryClient } from './api/queryClient'
 import { clientApi } from './api/instance'
 import App from './App.vue'
 import { installerSession } from './fonctionnalites/session/installer'
+import { definirTempsReel, fabriqueNavigateur } from './fonctionnalites/temps-reel/instance'
 import { creerRouter } from './router'
 import './styles/main.css'
 
+// Le temps reel (WebSocket) : le vrai, celui du navigateur. Les tests n'en installent pas, ou un faux.
+definirTempsReel(fabriqueNavigateur())
 const queryClient = creerQueryClient()
 const router = creerRouter()
 

@@ -2,6 +2,7 @@
 import { computed, onMounted, ref } from 'vue'
 
 import type { Salle } from '../api/types'
+import type { RaisonAbandon } from '../fonctionnalites/temps-reel/client'
 import { heureDeFermeture } from '../fonctionnalites/salle/heure'
 import {
   copierCode,
@@ -31,11 +32,23 @@ const props = defineProps<{
   message: string | null
   /** La lecture reguliere ne passe plus : la liste affichee peut etre en retard. */
   lectureEnPanne: boolean
+  /** Identifiants des membres connectes en ce moment ; `null` quand le direct n'est pas la (on ne sait pas). */
+  presents?: readonly string[] | null
+  /** Le direct s'est coupe et revient : la liste affichee est la derniere connue. */
+  reconnexion?: boolean
+  /** Le direct s'est arrete pour de bon (trop d'onglets, page trop ancienne) ; sinon `null`. */
+  raisonAbandon?: RaisonAbandon | null
   /** Erreur du dernier « Quitter » : le joueur reste dans la salle. */
   erreurQuitter: unknown
   quitterEnCours: boolean
 }>()
-const emit = defineEmits<{ quitter: [] }>()
+const emit = defineEmits<{ quitter: []; relancer: []; recharger: [] }>()
+// Seules deux raisons d'arret se montrent : les autres laissent la lecture reguliere faire (rien a dire au joueur).
+const probleme = computed(() =>
+  props.raisonAbandon === 'trop-de-connexions' || props.raisonAbandon === 'version'
+    ? props.raisonAbandon
+    : null,
+)
 
 const titre = ref<InstanceType<typeof CodeSalle> | null>(null)
 const confirmation = ref(false)
@@ -115,12 +128,38 @@ onMounted(() => titre.value?.focaliser())
 <template>
   <main class="mx-auto flex min-h-dvh w-full max-w-md flex-col gap-4 px-5 py-6">
     <FondDecor v-if="!seul" />
+    <p
+      v-if="reconnexion"
+      role="status"
+      class="rounded-carte bg-surface-douce px-3 py-2 text-center text-sm font-bold"
+    >
+      {{ t('salle.reconnexion') }}
+    </p>
+    <div
+      v-if="probleme"
+      role="status"
+      class="flex flex-col items-center gap-2 rounded-carte bg-surface-douce px-3 py-3 text-center"
+    >
+      <p class="text-sm font-bold">
+        {{ probleme === 'version' ? t('salle.pageAncienne') : t('salle.tropDOnglets') }}
+      </p>
+      <UiBouton
+        variante="secondaire"
+        @click="probleme === 'version' ? emit('recharger') : emit('relancer')"
+      >
+        {{ probleme === 'version' ? t('salle.recharger') : t('commun.reessayer') }}
+      </UiBouton>
+    </div>
     <CodeSalle ref="titre" :code="salle.code">
       <BoutonCopierCode :copie="codeCopie" @copier="copierLeCode" />
     </CodeSalle>
     <p v-if="message" class="text-center text-doux">{{ message }}</p>
     <p class="text-center text-lg font-bold">{{ compte }}</p>
-    <ListeJoueurs :joueurs="salle.joueurs" @renommer="renommage = true" />
+    <ListeJoueurs
+      :joueurs="salle.joueurs"
+      :presents="presents ?? null"
+      @renommer="renommage = true"
+    />
     <div v-if="seul" class="flex items-center justify-center gap-3">
       <UiIllustration nom="attente" class="w-24 shrink-0" />
       <p class="text-lg">{{ t('salle.seul') }}</p>

@@ -53,6 +53,17 @@ export const fr = {
     aRenomme: '{ancien} s’appelle maintenant {nouveau}.',
     rejoindreCode: 'Rejoindre la salle {code}',
     lectureEnPanne: 'On n’arrive plus à mettre la liste à jour.',
+    reconnexion: 'On te reconnecte…',
+    enLigne: 'En ligne',
+    horsLigne: 'Hors ligne',
+    tropDOnglets: 'Tu as trop d’onglets ouverts. Ferme les autres, puis réessaie.',
+    pageAncienne: 'Cette page est trop ancienne pour suivre la salle en direct.',
+    recharger: 'Recharger la page',
+  },
+  jeu: {
+    titre: 'La partie commence',
+    corps: 'Le jeu arrive bientôt ici.',
+    retour: 'Retour à la salle',
   },
   ailleurs: {
     titre: 'Tu es déjà dans une salle',

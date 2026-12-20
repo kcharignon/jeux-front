@@ -1,9 +1,9 @@
 import { readdirSync, readFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 
-import Ajv2020 from 'ajv/dist/2020'
-import addFormats from 'ajv-formats'
 import { describe, expect, it } from 'vitest'
+
+import { schemaTempsReel } from '../../../tests/schemas'
 
 import {
   lireMessageServeur,
@@ -19,20 +19,6 @@ import {
 // qu'il jette, ce qu'il ne laisse jamais entrer dans son etat).
 
 const RACINE = resolve(process.cwd(), 'api/realtime')
-const BASE = 'https://soiree-jeux.kantin.eu/schemas/realtime/v1/'
-
-const ajv = new Ajv2020({ strict: false, allErrors: true })
-addFormats(ajv)
-const dossierSchemas = join(RACINE, 'schemas')
-for (const fichier of readdirSync(dossierSchemas))
-  ajv.addSchema(JSON.parse(readFileSync(join(dossierSchemas, fichier), 'utf8')) as object)
-
-const validateur = (type: string) => {
-  const valider = ajv.getSchema(`${BASE}${type}.json`)
-  if (valider === undefined) throw new Error(`schema introuvable : ${type}`)
-  return valider
-}
-
 interface Exemple {
   readonly type: string
   readonly nom: string
@@ -73,7 +59,7 @@ describe('les exemples figes du back contre les schemas', () => {
   it.each(exemples.map((e) => [`${e.type}/${e.nom}`, e] as const))(
     '%s : le schema le %s',
     (_nom, exemple) => {
-      const valider = validateur(exemple.type)
+      const valider = schemaTempsReel(exemple.type)
       expect(valider(exemple.contenu)).toBe(exemple.valide)
     },
   )
@@ -89,7 +75,7 @@ describe('les messages du client sont valides pour leur schema', () => {
     ['room.leave', messageQuitterSuivi('c4', 'K7M2QX')],
     ['ping', messagePing('c5')],
   ] as const)('%s', (type, message) => {
-    const valider = validateur(type)
+    const valider = schemaTempsReel(type)
     expect(valider(JSON.parse(JSON.stringify(message)))).toBe(true)
     expect(message.type).toBe(type)
   })
