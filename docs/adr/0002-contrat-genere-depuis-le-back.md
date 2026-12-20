@@ -28,3 +28,11 @@ Le back possède le contrat : `docs/api/openapi.json` (REST) et `docs/realtime/`
 
 - Lire le contrat du back en direct à la compilation → deux dépôts couplés à l'exécution de la CI.
 - Sous-module git ou paquet partagé → complexité de publication pour deux petits fichiers.
+
+## Mise en œuvre (JF-002, 2026-12-20)
+
+- **Outil REST** : `openapi-typescript` 7.13 (types) + `openapi-fetch` 0.17 (client), vérifiés à la date. `openapi-typescript` déclare `typescript ^5` en dépendance de pair alors que le projet est en TypeScript 6 : un `overrides` de `package.json` le fait utiliser le TypeScript du projet ; la génération et le typage sont vérifiés (`Salle | null`, enum `CodeErreur`, réponses `default` typées comme erreurs).
+- **Copie figée** : `api/contract.json` est lue **à un commit** du back (`git show <sha>:docs/api/openapi.json`, jamais l'arbre de travail) ; `api/SOURCE.md` note le commit, sa date et l'empreinte `sha256`. Première copie : commit `d9d47f6` du back (contrat accepté par les deux agents).
+- **`make api-verify`** (aussi dans `make check` et la CI) échoue si la copie ne correspond plus à `SOURCE.md` ou si `src/api/schema.d.ts` n'est pas celui que la copie produit.
+- **`baseUrl`** du client : `location.origin` (même origine, pas de CORS) et non une chaîne vide, car une URL relative ne se construit pas hors du navigateur (tests).
+- **Types du protocole WebSocket** : pas encore générés ; le protocole du back n'est encore qu'un brouillon (`docs/realtime/protocole.md`, pas de schéma JSON). Reporté à JF-007, quand les schémas et exemples existent.

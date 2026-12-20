@@ -1,0 +1,664 @@
+{
+    "openapi": "3.0.0",
+    "info": {
+        "title": "Soiree jeux - API",
+        "description": "API JSON (BFF, sans etat) de Soiree jeux.\n\nAUTHENTIFICATION. Il n'y a pas de compte. Un joueur est cree par `POST /api/v1/joueurs` : le serveur genere un identifiant uuid v7 et le rend UNE fois. Le front le garde dans le `localStorage` et l'envoie ensuite dans l'en-tete `Authorization: Bearer <uuid>`. Cet uuid est un SECRET : il n'apparait dans aucune autre reponse, aucune adresse, aucun journal (l'en-tete `Authorization` n'est jamais journalise). Toutes les reponses de `/api/v1` sauf `health` portent `Cache-Control: no-store`.\n\nDUREE DE VIE. Tout est temporaire. Une salle vit 8 h depuis sa creation. Un joueur vit 8 h, repoussees de 8 h a chaque requete authentifiee quand il lui reste moins de 4 h ; INVARIANT : un joueur membre d'une salle non expiree n'expire jamais avant elle. Un joueur expire = il n'est plus membre d'aucune salle. Passe ce delai, l'uuid est inconnu : `401 NON_AUTHENTIFIE`, le front l'oublie et redemande un pseudo.\n\nPSEUDO. Il est donne a la creation du joueur et sert par defaut. `creerSalle` et `rejoindreSalle` acceptent un `pseudo` optionnel propre a la salle (pour corriger un `PSEUDO_DEJA_PRIS` sans creer de nouveau joueur). Un joueur deja membre d'une salle y garde TOUJOURS son pseudo d'origine : le `pseudo` envoye est alors ignore.\n\nERREURS. Toujours `{\"error\":{\"message\":\"CODE_STABLE\"}}`, codes listes dans le schema `CodeErreur`. Le texte lisible est le travail du front ; on reformule le texte, jamais le code.\n\nPARCOURS. (1) Premier passage : `POST /joueurs`. (2) Rafraichissement de page : `GET /moi` rend le pseudo et la salle courante complete (ou null) : le front y retourne sans rien demander et sans second appel. (3) Lien d'invitation `/salle/{code}` : `POST /salles/{code}/rejoindre` (idempotent : rejoindre une salle dont on est deja membre rend la salle avec le pseudo d'origine).\n\nLIMITES DE DEBIT (valeurs de depart, ajustees par mesure) : creation de joueur 30 par minute par adresse (un reseau domestique partage) ; lecture de salle 60 par minute par joueur ; autres routes authentifiees 60 par minute par joueur ; essais de code de salle inconnu (comptes sur `rejoindreSalle` seulement, jamais sur `lireSalle`) 30 par 10 minutes par adresse. Tout `429` porte `Retry-After`.",
+        "version": "1.0.0"
+    },
+    "servers": [
+        {
+            "url": "/"
+        }
+    ],
+    "paths": {
+        "/api/v1/health": {
+            "get": {
+                "tags": [
+                    "Sante"
+                ],
+                "summary": "Controle de sante (deploiement)",
+                "description": "Sans authentification, sans donnee. Sert au controle de deploiement.",
+                "operationId": "sante",
+                "security": [],
+                "responses": {
+                    "204": {
+                        "description": "Le service repond."
+                    },
+                    "default": {
+                        "$ref": "#/components/responses/ErreurInattendue"
+                    }
+                }
+            }
+        },
+        "/api/v1/joueurs": {
+            "post": {
+                "tags": [
+                    "Joueur"
+                ],
+                "summary": "Creer un joueur temporaire a partir d'un pseudo",
+                "description": "Premier passage d'un proche : il choisit un pseudo, le serveur genere son identifiant uuid v7. Le front stocke `id` dans le `localStorage` ; c'est la seule reponse qui le contient. Un pseudo deja pris dans une salle se corrige sur `rejoindreSalle` (champ `pseudo`), sans creer de nouveau joueur.",
+                "operationId": "creerJoueur",
+                "security": [],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/CreerJoueurCorps"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "Joueur cree.",
+                        "headers": {
+                            "Location": {
+                                "description": "Adresse de la lecture du joueur courant (`/api/v1/moi`).",
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        },
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/JoueurCree"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "$ref": "#/components/responses/RequeteInvalide"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/PseudoInvalide"
+                    },
+                    "429": {
+                        "$ref": "#/components/responses/TropDeRequetes"
+                    },
+                    "default": {
+                        "$ref": "#/components/responses/ErreurInattendue"
+                    }
+                }
+            }
+        },
+        "/api/v1/moi": {
+            "get": {
+                "tags": [
+                    "Joueur"
+                ],
+                "summary": "Retrouver son pseudo et sa salle apres un rafraichissement",
+                "description": "Rend le pseudo du joueur designe par l'uuid et la salle ou il se trouve (`salleCourante`, complete, ou null) : un seul appel suffit au front pour savoir ou envoyer le joueur. `salleCourante` vaut null des que la salle a expire ou a ete supprimee. Ne modifie rien (la prolongation de la duree de vie est faite par l'authentification, pas par cette lecture). Ne rend ni l'uuid ni la date d'expiration du joueur.",
+                "operationId": "lireMoi",
+                "security": [
+                    {
+                        "JoueurUuid": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Le joueur courant.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Moi"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/NonAuthentifie"
+                    },
+                    "429": {
+                        "$ref": "#/components/responses/TropDeRequetes"
+                    },
+                    "default": {
+                        "$ref": "#/components/responses/ErreurInattendue"
+                    }
+                }
+            }
+        },
+        "/api/v1/salles": {
+            "post": {
+                "tags": [
+                    "Salle"
+                ],
+                "summary": "Creer une salle temporaire",
+                "description": "Le joueur courant devient l'hote. Il quitte automatiquement la salle ou il etait. Le corps est facultatif : `pseudo` (propre a cette salle) remplace le pseudo du joueur. Le choix du jeu viendra avec les jeux. La salle expire 8 h apres sa creation.",
+                "operationId": "creerSalle",
+                "security": [
+                    {
+                        "JoueurUuid": []
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "Salle creee.",
+                        "headers": {
+                            "Location": {
+                                "description": "Adresse de la salle (`/api/v1/salles/{code}`).",
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        },
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Salle"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "$ref": "#/components/responses/RequeteInvalide"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/NonAuthentifie"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/PseudoInvalide"
+                    },
+                    "429": {
+                        "$ref": "#/components/responses/TropDeRequetes"
+                    },
+                    "default": {
+                        "$ref": "#/components/responses/ErreurInattendue"
+                    }
+                },
+                "requestBody": {
+                    "required": false,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/PseudoFacultatifCorps"
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/salles/{code}": {
+            "get": {
+                "tags": [
+                    "Salle"
+                ],
+                "summary": "Lire une salle dont on est membre",
+                "description": "Reserve aux membres. Les autres joueurs sont designes par leur seul pseudo : aucun identifiant n'est rendu.",
+                "operationId": "lireSalle",
+                "security": [
+                    {
+                        "JoueurUuid": []
+                    }
+                ],
+                "parameters": [
+                    {
+                        "$ref": "#/components/parameters/CodeSalle"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "La salle.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Salle"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/NonAuthentifie"
+                    },
+                    "403": {
+                        "description": "La salle existe mais le joueur n'en est pas membre : `PAS_DANS_LA_SALLE`. Action possible : la rejoindre.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Erreur"
+                                },
+                                "example": {
+                                    "error": {
+                                        "message": "PAS_DANS_LA_SALLE"
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/SalleIntrouvable"
+                    },
+                    "429": {
+                        "$ref": "#/components/responses/TropDeRequetes"
+                    },
+                    "default": {
+                        "$ref": "#/components/responses/ErreurInattendue"
+                    }
+                }
+            }
+        },
+        "/api/v1/salles/{code}/rejoindre": {
+            "post": {
+                "tags": [
+                    "Salle"
+                ],
+                "summary": "Rejoindre une salle par son code (lien d'invitation) ou y revenir",
+                "description": "Idempotent. Si le joueur est deja membre de cette salle (rafraichissement, retour apres coupure), la salle est rendue telle quelle, son pseudo d'origine est conserve et le `pseudo` eventuellement envoye est ignore. Sinon il est ajoute (avec `pseudo` s'il est donne, sinon le pseudo du joueur), apres avoir quitte automatiquement la salle ou il etait ; si la salle ne peut pas l'accueillir, rien ne change (il reste dans l'ancienne). Le corps est facultatif.",
+                "operationId": "rejoindreSalle",
+                "security": [
+                    {
+                        "JoueurUuid": []
+                    }
+                ],
+                "parameters": [
+                    {
+                        "$ref": "#/components/parameters/CodeSalle"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Le joueur est dans la salle.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Salle"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "$ref": "#/components/responses/RequeteInvalide"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/NonAuthentifie"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/SalleIntrouvable"
+                    },
+                    "409": {
+                        "description": "La salle ne peut pas l'accueillir : `SALLE_PLEINE` (8 joueurs) ou `PSEUDO_DEJA_PRIS` (un autre membre a deja ce pseudo, sans tenir compte des majuscules, des accents ni des caracteres invisibles). Action pour `PSEUDO_DEJA_PRIS` : redemander un pseudo puis rappeler `rejoindre` avec `pseudo`.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Erreur"
+                                },
+                                "examples": {
+                                    "pleine": {
+                                        "value": {
+                                            "error": {
+                                                "message": "SALLE_PLEINE"
+                                            }
+                                        }
+                                    },
+                                    "pseudoPris": {
+                                        "value": {
+                                            "error": {
+                                                "message": "PSEUDO_DEJA_PRIS"
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/PseudoInvalide"
+                    },
+                    "429": {
+                        "$ref": "#/components/responses/TropDeRequetes"
+                    },
+                    "default": {
+                        "$ref": "#/components/responses/ErreurInattendue"
+                    }
+                },
+                "requestBody": {
+                    "required": false,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/PseudoFacultatifCorps"
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/salles/{code}/quitter": {
+            "post": {
+                "tags": [
+                    "Salle"
+                ],
+                "summary": "Quitter une salle",
+                "description": "Idempotent et sans reproche : toujours 204, que le joueur soit membre ou non, que la salle existe encore ou non. Si l'hote part, le membre arrive le plus tot devient hote. Le dernier a partir supprime la salle.",
+                "operationId": "quitterSalle",
+                "security": [
+                    {
+                        "JoueurUuid": []
+                    }
+                ],
+                "parameters": [
+                    {
+                        "$ref": "#/components/parameters/CodeSalle"
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "Le joueur n'est plus dans la salle."
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/NonAuthentifie"
+                    },
+                    "429": {
+                        "$ref": "#/components/responses/TropDeRequetes"
+                    },
+                    "default": {
+                        "$ref": "#/components/responses/ErreurInattendue"
+                    }
+                }
+            }
+        }
+    },
+    "components": {
+        "securitySchemes": {
+            "JoueurUuid": {
+                "type": "http",
+                "scheme": "bearer",
+                "bearerFormat": "uuid v7",
+                "description": "L'uuid v7 rendu par `POST /api/v1/joueurs`. Secret : ne jamais l'afficher, ne jamais le mettre dans une adresse."
+            }
+        },
+        "parameters": {
+            "CodeSalle": {
+                "name": "code",
+                "in": "path",
+                "required": true,
+                "description": "Code de la salle : 6 caracteres parmi `ABCDEFGHJKMNPQRSTUVWXYZ23456789` (ni 0, 1, I, L, O). Accepte sans tenir compte de la casse, rendu en majuscules. Un code mal forme est traite comme une salle introuvable.",
+                "schema": {
+                    "type": "string",
+                    "pattern": "^[A-HJKMNP-Za-hjkmnp-z2-9]{6}$",
+                    "example": "K7M2QX"
+                }
+            }
+        },
+        "responses": {
+            "RequeteInvalide": {
+                "description": "JSON illisible, ou corps de type inattendu : `REQUETE_INVALIDE`. Un corps absent est valide quand il est facultatif.",
+                "content": {
+                    "application/json": {
+                        "schema": {
+                            "$ref": "#/components/schemas/Erreur"
+                        },
+                        "example": {
+                            "error": {
+                                "message": "REQUETE_INVALIDE"
+                            }
+                        }
+                    }
+                }
+            },
+            "NonAuthentifie": {
+                "description": "En-tete `Authorization` absent, mal forme, ou uuid inconnu ou expire : `NON_AUTHENTIFIE`. Action : le front oublie l'uuid et redemande un pseudo.",
+                "content": {
+                    "application/json": {
+                        "schema": {
+                            "$ref": "#/components/schemas/Erreur"
+                        },
+                        "example": {
+                            "error": {
+                                "message": "NON_AUTHENTIFIE"
+                            }
+                        }
+                    }
+                }
+            },
+            "SalleIntrouvable": {
+                "description": "Code inconnu, mal forme, ou salle expiree : `SALLE_INTROUVABLE`.",
+                "content": {
+                    "application/json": {
+                        "schema": {
+                            "$ref": "#/components/schemas/Erreur"
+                        },
+                        "example": {
+                            "error": {
+                                "message": "SALLE_INTROUVABLE"
+                            }
+                        }
+                    }
+                }
+            },
+            "TropDeRequetes": {
+                "description": "Plafond de debit atteint : `TROP_DE_REQUETES`. Reessayer apres `Retry-After`.",
+                "headers": {
+                    "Retry-After": {
+                        "description": "Secondes a attendre.",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                },
+                "content": {
+                    "application/json": {
+                        "schema": {
+                            "$ref": "#/components/schemas/Erreur"
+                        },
+                        "example": {
+                            "error": {
+                                "message": "TROP_DE_REQUETES"
+                            }
+                        }
+                    }
+                }
+            },
+            "ErreurInattendue": {
+                "description": "Erreur non prevue : `ERREUR_INTERNE` (500, sans detail) ou un code de `CodeErreur`.",
+                "content": {
+                    "application/json": {
+                        "schema": {
+                            "$ref": "#/components/schemas/Erreur"
+                        }
+                    }
+                }
+            },
+            "PseudoInvalide": {
+                "description": "Pseudo refuse : `PSEUDO_INVALIDE` (absent quand il est obligatoire, trop court, trop long, caractere de controle ou de formatage Unicode).",
+                "content": {
+                    "application/json": {
+                        "schema": {
+                            "$ref": "#/components/schemas/Erreur"
+                        },
+                        "example": {
+                            "error": {
+                                "message": "PSEUDO_INVALIDE"
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "schemas": {
+            "CreerJoueurCorps": {
+                "required": [
+                    "pseudo"
+                ],
+                "properties": {
+                    "pseudo": {
+                        "description": "2 a 20 caracteres apres normalisation (Unicode NFC, espaces de debut et de fin retires, espaces repetes reduits a un), sans caractere de controle (categorie Cc) ni de formatage (categorie Cf : zero-largeur, marques bidirectionnelles). Toujours affiche comme du texte, jamais comme du HTML.",
+                        "type": "string",
+                        "maxLength": 20,
+                        "minLength": 2,
+                        "example": "Lea"
+                    }
+                },
+                "type": "object"
+            },
+            "Salle": {
+                "required": [
+                    "code",
+                    "capacite",
+                    "expireLe",
+                    "joueurs"
+                ],
+                "properties": {
+                    "code": {
+                        "description": "Code de la salle, en majuscules. Le lien d'invitation est `{origine du front}/salle/{code}` (compose par le front).",
+                        "type": "string",
+                        "example": "K7M2QX"
+                    },
+                    "capacite": {
+                        "description": "Nombre maximal de joueurs.",
+                        "type": "integer",
+                        "example": 8
+                    },
+                    "expireLe": {
+                        "description": "La salle disparait a cette date (UTC), 8 h apres sa creation.",
+                        "type": "string",
+                        "format": "date-time",
+                        "example": "2026-12-20T02:30:00+00:00"
+                    },
+                    "joueurs": {
+                        "description": "Membres, dans l'ordre d'arrivee. Le pseudo est unique dans la salle : le front peut s'en servir de cle.",
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/JoueurDansSalle"
+                        }
+                    }
+                },
+                "type": "object"
+            },
+            "JoueurDansSalle": {
+                "required": [
+                    "pseudo",
+                    "estHote",
+                    "estMoi"
+                ],
+                "properties": {
+                    "pseudo": {
+                        "type": "string",
+                        "example": "Lea"
+                    },
+                    "estHote": {
+                        "description": "Vrai pour l'hote (celui qui a cree la salle, ou son successeur).",
+                        "type": "boolean"
+                    },
+                    "estMoi": {
+                        "description": "Vrai pour le joueur qui fait la requete.",
+                        "type": "boolean"
+                    }
+                },
+                "type": "object"
+            },
+            "Erreur": {
+                "required": [
+                    "error"
+                ],
+                "properties": {
+                    "error": {
+                        "required": [
+                            "message"
+                        ],
+                        "properties": {
+                            "message": {
+                                "$ref": "#/components/schemas/CodeErreur"
+                            }
+                        },
+                        "type": "object"
+                    }
+                },
+                "type": "object"
+            },
+            "PseudoFacultatifCorps": {
+                "properties": {
+                    "pseudo": {
+                        "description": "Pseudo propre a la salle, memes regles que `CreerJoueurCorps.pseudo`. Absent : le pseudo du joueur. Ignore si le joueur est deja membre de la salle.",
+                        "type": "string",
+                        "maxLength": 20,
+                        "minLength": 2,
+                        "example": "Lea2"
+                    }
+                },
+                "type": "object"
+            },
+            "JoueurCree": {
+                "required": [
+                    "id",
+                    "pseudo",
+                    "expireLe"
+                ],
+                "properties": {
+                    "id": {
+                        "description": "Identifiant uuid v7 du joueur. SECRET : c'est son seul justificatif. A garder dans le localStorage, a envoyer en `Authorization: Bearer`. Rendu par cette seule reponse.",
+                        "type": "string",
+                        "format": "uuid",
+                        "example": "0193f5a0-7b2c-7d3e-8a41-5c9e2f1b6d07"
+                    },
+                    "pseudo": {
+                        "description": "Pseudo normalise.",
+                        "type": "string",
+                        "example": "Lea"
+                    },
+                    "expireLe": {
+                        "description": "Au plus tot a cette date (UTC), l'uuid devient inconnu. Repoussee tant que le joueur est actif : ne pas s'y fier a l'ecran.",
+                        "type": "string",
+                        "format": "date-time",
+                        "example": "2026-12-19T22:30:00+00:00"
+                    }
+                },
+                "type": "object"
+            },
+            "Moi": {
+                "required": [
+                    "pseudo",
+                    "salleCourante"
+                ],
+                "properties": {
+                    "pseudo": {
+                        "description": "Pseudo du joueur.",
+                        "type": "string",
+                        "example": "Lea"
+                    },
+                    "salleCourante": {
+                        "description": "La salle ou se trouve le joueur, complete (meme forme que `lireSalle`), ou null s'il n'est dans aucune salle ou si elle a expire.",
+                        "type": "object",
+                        "nullable": true,
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/Salle"
+                            }
+                        ]
+                    }
+                },
+                "type": "object"
+            },
+            "CodeErreur": {
+                "description": "Code stable que le front traduit.",
+                "type": "string",
+                "enum": [
+                    "REQUETE_INVALIDE",
+                    "PSEUDO_INVALIDE",
+                    "NON_AUTHENTIFIE",
+                    "PAS_DANS_LA_SALLE",
+                    "SALLE_INTROUVABLE",
+                    "SALLE_PLEINE",
+                    "PSEUDO_DEJA_PRIS",
+                    "TROP_DE_REQUETES",
+                    "ERREUR_INTERNE"
+                ]
+            }
+        }
+    },
+    "tags": [
+        {
+            "name": "Sante",
+            "description": "Controle de deploiement"
+        },
+        {
+            "name": "Joueur",
+            "description": "Identite temporaire, sans compte"
+        },
+        {
+            "name": "Salle",
+            "description": "Salles temporaires : creer, rejoindre par code, quitter"
+        }
+    ]
+}
