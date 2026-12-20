@@ -2,7 +2,7 @@
     "openapi": "3.0.0",
     "info": {
         "title": "Soiree jeux - API",
-        "description": "API JSON (BFF, sans etat) de Soiree jeux.\n\nAUTHENTIFICATION. Il n'y a pas de compte. Un joueur est cree par `POST /api/v1/joueurs` : le serveur genere un identifiant uuid v7 et le rend UNE fois. Le front le garde dans le `localStorage` et l'envoie ensuite dans l'en-tete `Authorization: Bearer <uuid>`. Cet uuid est un SECRET : il n'apparait dans aucune autre reponse, aucune adresse, aucun journal (l'en-tete `Authorization` n'est jamais journalise). Toutes les reponses de `/api/v1` sauf `health` portent `Cache-Control: no-store`.\n\nDUREE DE VIE. Tout est temporaire. Une salle vit 8 h depuis sa creation. Un joueur vit 8 h, repoussees de 8 h a chaque requete authentifiee quand il lui reste moins de 4 h ; INVARIANT : un joueur membre d'une salle non expiree n'expire jamais avant elle. Un joueur expire = il n'est plus membre d'aucune salle. Passe ce delai, l'uuid est inconnu : `401 NON_AUTHENTIFIE`, le front l'oublie et redemande un pseudo.\n\nPSEUDO. Il est donne a la creation du joueur et sert par defaut. `creerSalle` et `rejoindreSalle` acceptent un `pseudo` optionnel propre a la salle (pour corriger un `PSEUDO_DEJA_PRIS` sans creer de nouveau joueur). Un joueur deja membre d'une salle y garde TOUJOURS son pseudo d'origine : le `pseudo` envoye est alors ignore.\n\nERREURS. Toujours `{\"error\":{\"message\":\"CODE_STABLE\"}}`, codes listes dans le schema `CodeErreur`. Le texte lisible est le travail du front ; on reformule le texte, jamais le code.\n\nPARCOURS. (1) Premier passage : `POST /joueurs`. (2) Rafraichissement de page : `GET /moi` rend le pseudo et la salle courante complete (ou null) : le front y retourne sans rien demander et sans second appel. (3) Lien d'invitation `/salle/{code}` : `POST /salles/{code}/rejoindre` (idempotent : rejoindre une salle dont on est deja membre rend la salle avec le pseudo d'origine).\n\nLIMITES DE DEBIT (valeurs de depart, ajustees par mesure) : creation de joueur 30 par minute par adresse (un reseau domestique partage) ; lecture de salle 60 par minute par joueur ; autres routes authentifiees 60 par minute par joueur ; essais de code de salle inconnu (comptes sur `rejoindreSalle` seulement, jamais sur `lireSalle`) 30 par 10 minutes par adresse. Tout `429` porte `Retry-After`.",
+        "description": "API JSON (BFF, sans etat) de Soiree jeux.\n\nAUTHENTIFICATION. Il n'y a pas de compte. Un joueur est cree par `POST /api/v1/joueurs` : le serveur genere un identifiant uuid v7 et le rend UNE fois. Le front le garde dans le `localStorage` et l'envoie ensuite dans l'en-tete `Authorization: Bearer <uuid>`. Cet uuid est un SECRET : il n'apparait dans aucune autre reponse, aucune adresse, aucun journal (l'en-tete `Authorization` n'est jamais journalise). Toutes les reponses de `/api/v1` sauf `health` portent `Cache-Control: no-store`.\n\nDUREE DE VIE. Tout est temporaire. Une salle vit 8 h depuis sa creation. Un joueur vit 8 h, repoussees de 8 h a chaque requete authentifiee quand il lui reste moins de 4 h ; INVARIANT : un joueur membre d'une salle non expiree n'expire jamais avant elle. Un joueur expire = il n'est plus membre d'aucune salle. Passe ce delai, l'uuid est inconnu : `401 NON_AUTHENTIFIE`, le front l'oublie et redemande un pseudo.\n\nPSEUDO. Il est donne a la creation du joueur et sert par defaut. `changerPseudo` (`PUT /api/v1/moi/pseudo`) le change a tout moment, MEME dans une salle : il change alors aussi dans la salle, tout ou rien. `creerSalle` et `rejoindreSalle` acceptent un `pseudo` optionnel propre a la salle (pour corriger un `PSEUDO_DEJA_PRIS` sans creer de nouveau joueur). Un joueur deja membre d'une salle y garde son pseudo : le `pseudo` envoye a `rejoindreSalle` est alors ignore (pour le changer : `changerPseudo`).\n\nERREURS. Toujours `{\"error\":{\"message\":\"CODE_STABLE\"}}`, codes listes dans le schema `CodeErreur`. Le texte lisible est le travail du front ; on reformule le texte, jamais le code.\n\nPARCOURS. (1) Premier passage : `POST /joueurs`. (2) Rafraichissement de page : `GET /moi` rend le pseudo et la salle courante complete (ou null) : le front y retourne sans rien demander et sans second appel. (3) Lien d'invitation `/salle/{code}` : `POST /salles/{code}/rejoindre` (idempotent : rejoindre une salle dont on est deja membre rend la salle avec le pseudo qu'il y porte). (4) Changer de pseudo, a tout moment : `PUT /moi/pseudo` rend le joueur a jour (`GET /moi`), salle comprise.\n\nLIMITES DE DEBIT (valeurs de depart, ajustees par mesure) : creation de joueur 30 par minute par adresse (un reseau domestique partage) ; lecture de salle 60 par minute par joueur ; autres routes authentifiees 60 par minute par joueur ; essais de code de salle inconnu (comptes sur `rejoindreSalle` seulement, jamais sur `lireSalle`) 30 par 10 minutes par adresse. Tout `429` porte `Retry-After`.",
         "version": "1.0.0"
     },
     "servers": [
@@ -117,6 +117,73 @@
                         "$ref": "#/components/responses/ErreurInattendue"
                     }
                 }
+            }
+        },
+        "/api/v1/moi/pseudo": {
+            "put": {
+                "tags": [
+                    "Joueur"
+                ],
+                "summary": "Changer son pseudo, meme apres avoir rejoint une salle",
+                "description": "Le nouveau pseudo remplace celui du joueur (il servira pour les prochaines salles) ET celui qu'il porte dans sa salle courante, s'il en a une, en un seul geste : tout ou rien. Si un autre membre de sa salle porte deja ce pseudo (casse, accents et caracteres invisibles ignores), `PSEUDO_DEJA_PRIS` et rien ne change. Choisir une ecriture proche du sien (`lea` pour `Lea`) est permis. Rend le joueur courant a jour (comme `lireMoi`).",
+                "operationId": "changerPseudo",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/ChangerPseudoCorps"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Le joueur courant, avec son nouveau pseudo.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Moi"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "$ref": "#/components/responses/RequeteInvalide"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/NonAuthentifie"
+                    },
+                    "409": {
+                        "description": "Un autre membre de la salle du joueur porte deja ce pseudo : `PSEUDO_DEJA_PRIS`. Rien n'a change ; action possible : en proposer un autre.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Erreur"
+                                },
+                                "example": {
+                                    "error": {
+                                        "message": "PSEUDO_DEJA_PRIS"
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/PseudoInvalide"
+                    },
+                    "429": {
+                        "$ref": "#/components/responses/TropDeRequetes"
+                    },
+                    "default": {
+                        "$ref": "#/components/responses/ErreurInattendue"
+                    }
+                },
+                "security": [
+                    {
+                        "JoueurUuid": []
+                    }
+                ]
             }
         },
         "/api/v1/salles": {
@@ -244,7 +311,7 @@
                     "Salle"
                 ],
                 "summary": "Rejoindre une salle par son code (lien d'invitation) ou y revenir",
-                "description": "Idempotent. Si le joueur est deja membre de cette salle (rafraichissement, retour apres coupure), la salle est rendue telle quelle, son pseudo d'origine est conserve et le `pseudo` eventuellement envoye est ignore. Sinon il est ajoute (avec `pseudo` s'il est donne, sinon le pseudo du joueur), apres avoir quitte automatiquement la salle ou il etait ; si la salle ne peut pas l'accueillir, rien ne change (il reste dans l'ancienne). Le corps est facultatif.",
+                "description": "Idempotent. Si le joueur est deja membre de cette salle (rafraichissement, retour apres coupure), la salle est rendue telle quelle, son pseudo dans la salle est conserve (pour le changer : `changerPseudo`) et le `pseudo` eventuellement envoye est ignore. Sinon il est ajoute (avec `pseudo` s'il est donne, sinon le pseudo du joueur), apres avoir quitte automatiquement la salle ou il etait ; si la salle ne peut pas l'accueillir, rien ne change (il reste dans l'ancienne). Le corps est facultatif.",
                 "operationId": "rejoindreSalle",
                 "security": [
                     {
@@ -517,7 +584,7 @@
                         "example": "2026-12-20T02:30:00+00:00"
                     },
                     "joueurs": {
-                        "description": "Membres, dans l'ordre d'arrivee. Le pseudo est unique dans la salle : le front peut s'en servir de cle.",
+                        "description": "Membres, dans l'ordre d'arrivee. Le pseudo est unique dans la salle a chaque instant, mais il PEUT changer (`changerPseudo`) : ne pas s'en servir comme cle durable (l'ordre d'arrivee, lui, ne change pas).",
                         "type": "array",
                         "items": {
                             "$ref": "#/components/schemas/JoueurDansSalle"
@@ -646,6 +713,21 @@
                     "TROP_DE_REQUETES",
                     "ERREUR_INTERNE"
                 ]
+            },
+            "ChangerPseudoCorps": {
+                "required": [
+                    "pseudo"
+                ],
+                "properties": {
+                    "pseudo": {
+                        "description": "Nouveau pseudo, memes regles que `CreerJoueurCorps.pseudo`. Il remplace le pseudo du joueur ET celui qu'il porte dans sa salle.",
+                        "type": "string",
+                        "example": "Lea la boss",
+                        "maxLength": 20,
+                        "minLength": 2
+                    }
+                },
+                "type": "object"
             }
         }
     },

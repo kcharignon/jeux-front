@@ -243,3 +243,105 @@ test("un pseudo piege reste du texte dans la liste et dans l'annonce @webkit", a
   await expect(liste).toContainText('<b>x</b>')
   await expect(liste.locator('b')).toHaveCount(0)
 })
+
+test('changer de pseudo dans une salle : la liste suit, a la meme place, et le dialogue est accessible', async ({
+  page,
+  context,
+}) => {
+  const back = new FauxBack()
+  back.ajouterSalle(CODE, ['Tom', 'Max'])
+  await joueurConnu(context, back, 'Léa')
+  await brancherFauxBack(context, back)
+  await page.setViewportSize({ width: 360, height: 640 })
+  await page.goto(`/salle/${CODE}`)
+  await expect(page.getByText('3 joueurs sur 8')).toBeVisible()
+
+  // Toucher son propre nom ouvre le dialogue : champ rempli, focus dedans, un seul bouton principal
+  await page.getByRole('button', { name: /Léa.*Changer de pseudo/ }).click()
+  const dialogue = page.getByRole('dialog', { name: 'Changer de pseudo' })
+  await expect(dialogue).toBeVisible()
+  await expect(dialogue.getByLabel('Ton pseudo')).toHaveValue('Léa')
+  await expect(dialogue.getByLabel('Ton pseudo')).toBeFocused()
+  await verifierSansDebordement(page)
+  await verifierAccessibilite(page)
+
+  // Un pseudo deja pris : le texte sous le champ, le dialogue reste ouvert, axe sans violation
+  await dialogue.getByLabel('Ton pseudo').fill('max')
+  await dialogue.getByRole('button', { name: 'Enregistrer' }).click()
+  await expect(dialogue.getByText('Quelqu’un a déjà ce pseudo dans cette salle.')).toBeVisible()
+  await expect(dialogue.getByText('Choisis-en un autre.')).toBeVisible()
+  await verifierAccessibilite(page)
+
+  // Un autre pseudo : le dialogue se ferme, le nom change a la meme place (3e), le focus revient sur la ligne
+  await dialogue.getByLabel('Ton pseudo').fill('Léa la boss')
+  await dialogue.getByRole('button', { name: 'Enregistrer' }).click()
+  await expect(dialogue).toBeHidden()
+  const noms = page.getByRole('list', { name: 'Joueurs dans la salle' }).locator('bdi')
+  await expect(noms).toHaveText(['Tom', 'Max', 'Léa la boss'])
+  await expect(page.getByRole('button', { name: /Léa la boss.*Changer de pseudo/ })).toBeFocused()
+
+  // Rafraichir : meme place, meme pseudo, aucun ecran de pseudo
+  await page.reload()
+  await expect(noms).toHaveText(['Tom', 'Max', 'Léa la boss'])
+})
+
+test("changer de pseudo sans salle, depuis l'accueil", async ({ page, context }) => {
+  const back = new FauxBack()
+  await joueurConnu(context, back, 'Léa')
+  await brancherFauxBack(context, back)
+  await page.setViewportSize({ width: 360, height: 640 })
+  await page.goto('/')
+  await expect(titre(page, 'Salut Léa')).toBeVisible()
+  await verifierSansDebordement(page)
+  await verifierAccessibilite(page)
+
+  await page.getByRole('button', { name: 'Changer de pseudo' }).click()
+  const dialogue = page.getByRole('dialog', { name: 'Changer de pseudo' })
+  await expect(dialogue.getByLabel('Ton pseudo')).toHaveValue('Léa')
+  await verifierAccessibilite(page)
+  await dialogue.getByLabel('Ton pseudo').fill('Léo')
+  await dialogue.getByRole('button', { name: 'Enregistrer' }).click()
+  await expect(titre(page, 'Salut Léo')).toBeVisible()
+  await expect(dialogue).toBeHidden()
+
+  // « Annuler » ne change rien
+  await page.getByRole('button', { name: 'Changer de pseudo' }).click()
+  await dialogue.getByLabel('Ton pseudo').fill('Brouillon')
+  await dialogue.getByRole('button', { name: 'Annuler' }).click()
+  await expect(titre(page, 'Salut Léo')).toBeVisible()
+})
+
+test("deux navigateurs : l'un se renomme, l'autre voit le nouveau nom a la meme place", async ({
+  browser,
+}) => {
+  const back = new FauxBack()
+  back.ajouterSalle(CODE, [])
+  const contexte1 = await browser.newContext()
+  const contexte2 = await browser.newContext()
+  try {
+    await joueurConnu(contexte1, back, 'Léa')
+    await joueurConnu(contexte2, back, 'Tom')
+    await brancherFauxBack(contexte1, back)
+    await brancherFauxBack(contexte2, back)
+    const premiere = await contexte1.newPage()
+    const seconde = await contexte2.newPage()
+    await premiere.goto(`/salle/${CODE}`)
+    await expect(premiere.getByText('1 joueur sur 8')).toBeVisible()
+    await seconde.goto(`/salle/${CODE}`)
+    await expect(seconde.getByText('2 joueurs sur 8')).toBeVisible()
+    // Le premier a vu Tom arriver (sinon l'arrivee et le changement de nom se lisent d'un coup)
+    await expect(premiere.getByText('2 joueurs sur 8')).toBeVisible({ timeout: 8000 })
+
+    await seconde.getByRole('button', { name: /Tom.*Changer de pseudo/ }).click()
+    await seconde.getByLabel('Ton pseudo').fill('Thomas')
+    await seconde.getByRole('button', { name: 'Enregistrer' }).click()
+
+    // Le premier le voit sans recharger, a la meme place, et un lecteur d'ecran l'entend
+    const noms = premiere.getByRole('list', { name: 'Joueurs dans la salle' }).locator('bdi')
+    await expect(noms).toHaveText(['Léa', 'Thomas'], { timeout: 8000 })
+    await expect(premiere.getByRole('status')).toContainText('Tom s’appelle maintenant Thomas.')
+  } finally {
+    await contexte1.close()
+    await contexte2.close()
+  }
+})

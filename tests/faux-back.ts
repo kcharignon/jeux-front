@@ -143,6 +143,28 @@ export class FauxBack {
       }
     }
 
+    // Changer son pseudo, meme dans une salle : tout ou rien. Un autre membre qui porte deja ce pseudo (casse et accents
+    // ignores) : 409, rien ne change. Sa propre casse peut changer. L'ordre d'arrivee et l'hote ne bougent pas.
+    if (requete.methode === 'PUT' && requete.chemin === '/api/v1/moi/pseudo') {
+      const corps = requete.corps as { pseudo?: unknown } | null
+      if (typeof corps?.pseudo !== 'string') return erreur(400, 'REQUETE_INVALIDE')
+      const pseudo = corps.pseudo.normalize('NFC').trim().replace(/\s+/g, ' ')
+      const longueur = [...pseudo].length
+      if (longueur < 2 || longueur > 20) return erreur(422, 'PSEUDO_INVALIDE')
+      const salle = this.salleDe(id)
+      if (
+        salle?.membres.some(
+          (m) => m.id !== id && sansAccentsNiCasse(m.pseudo) === sansAccentsNiCasse(pseudo),
+        )
+      ) {
+        return erreur(409, 'PSEUDO_DEJA_PRIS')
+      }
+      this.joueurs.set(id, pseudo)
+      const moi = salle?.membres.find((m) => m.id === id)
+      if (moi) moi.pseudo = pseudo
+      return { statut: 200, corps: { pseudo, salleCourante: salle ? this.vue(salle, id) : null } }
+    }
+
     if (requete.methode === 'POST' && requete.chemin === '/api/v1/salles') {
       this.retirer(id)
       this.compteurSalles += 1

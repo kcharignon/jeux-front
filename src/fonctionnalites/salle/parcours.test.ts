@@ -593,7 +593,7 @@ describe('quitter', () => {
   it('pose une question courte a deux boutons ; « Rester » ne change rien', async () => {
     const { app: courante, stub, back, id } = await dansLaSalle()
     await toucher('Quitter la salle')
-    const dialogue = courante.page.get('dialog')
+    const dialogue = courante.page.get('dialog[aria-label="Quitter la salle ?"]')
     expect(dialogue.attributes('open')).toBeDefined()
     expect(dialogue.get('h2').text()).toBe('Quitter la salle ?')
     expect(dialogue.findAll('button').map((b) => b.text())).toEqual(['Rester', 'Quitter'])
@@ -903,7 +903,7 @@ describe('cas limites', () => {
     const { app: courante } = await monter(back, `/salle/${CODE}`)
     await attendreTexte('2 joueurs sur 8')
     await toucher('Quitter la salle')
-    const dialogue = courante.page.get('dialog')
+    const dialogue = courante.page.get('dialog[aria-label="Quitter la salle ?"]')
     expect(dialogue.attributes('open')).toBeDefined()
     await dialogue.trigger('cancel')
     expect(dialogue.attributes('open')).toBeUndefined()

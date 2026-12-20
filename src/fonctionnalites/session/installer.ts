@@ -5,8 +5,9 @@ import type { Router } from 'vue-router'
 import { creerMiddlewareAuth } from '../../api/auth'
 import type { ClientApi } from '../../api/client'
 import { installerGarde, rejouerGarde } from '../../router/garde'
+import { clesSession } from './requetes'
 import { useSessionStore } from './session'
-import { CLE_JOUEUR, lireIdJoueur } from './stockage'
+import { CLE_JOUEUR, CLE_PSEUDO, lireIdJoueur } from './stockage'
 
 export interface DependancesSession {
   client: ClientApi
@@ -44,7 +45,13 @@ export function installerSession({ client, queryClient, router }: DependancesSes
   )
 
   function surStorage(evenement: StorageEvent) {
-    // `key === null` : le stockage a ete vide d'un coup. Seul l'uuid nous interesse.
+    // Le pseudo a change dans un autre onglet : on relit le joueur (ses ecrans montrent le nouveau pseudo).
+    if (evenement.key === CLE_PSEUDO) {
+      if (session.statut === 'joueur')
+        void queryClient.invalidateQueries({ queryKey: clesSession.moi })
+      return
+    }
+    // `key === null` : le stockage a ete vide d'un coup. Sinon, seul l'uuid nous interesse.
     if (evenement.key !== null && evenement.key !== CLE_JOUEUR) return
     const avant = session.statut
     const idAvant = evenement.oldValue

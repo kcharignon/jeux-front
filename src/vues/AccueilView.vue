@@ -2,6 +2,7 @@
 import { ref } from 'vue'
 import { useRouter } from 'vue-router'
 
+import DialogueChangerPseudo from '../composants/DialogueChangerPseudo.vue'
 import PanneauErreur from '../composants/PanneauErreur.vue'
 import UiBouton from '../composants/UiBouton.vue'
 import UiChamp from '../composants/UiChamp.vue'
@@ -17,6 +18,7 @@ const router = useRouter()
 const moi = useMoiRequete()
 const creation = useCreerSalleMutation()
 const saisie = ref('')
+const renommage = ref(false)
 
 // Verrou pose tout de suite : un double toucher n'ouvre qu'une salle.
 let enVol = false
@@ -43,9 +45,18 @@ function rejoindre() {
 <template>
   <main class="mx-auto flex min-h-dvh w-full max-w-md flex-col justify-center gap-5 px-5 py-6">
     <UiIllustration nom="heros" class="mx-auto w-full max-w-[11rem]" />
-    <h1 v-if="moi.data.value" class="text-3xl font-bold [overflow-wrap:anywhere]">
-      {{ t('accueil.salut') }} <bdi>{{ moi.data.value.pseudo }}</bdi>
-    </h1>
+    <div v-if="moi.data.value" class="flex flex-col items-start gap-1">
+      <h1 class="text-3xl font-bold [overflow-wrap:anywhere]">
+        {{ t('accueil.salut') }} <bdi>{{ moi.data.value.pseudo }}</bdi>
+      </h1>
+      <button
+        type="button"
+        class="min-h-11 cursor-pointer text-base text-doux underline decoration-2 underline-offset-4"
+        @click="renommage = true"
+      >
+        {{ t('pseudo.changer') }}
+      </button>
+    </div>
     <PanneauErreur
       v-if="creation.isError.value"
       :erreur="creation.error.value"
@@ -70,5 +81,11 @@ function rejoindre() {
       />
       <UiBouton type="submit" variante="secondaire">{{ t('accueil.codeRejoindre') }}</UiBouton>
     </form>
+    <DialogueChangerPseudo
+      v-if="moi.data.value"
+      :ouvert="renommage"
+      :pseudo-actuel="moi.data.value.pseudo"
+      @fermer="renommage = false"
+    />
   </main>
 </template>

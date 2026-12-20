@@ -5,6 +5,7 @@ import { ErreurApi } from '../api/erreurs'
 import { normaliserPseudo, pseudoAcceptable } from '../fonctionnalites/session/pseudo'
 import { t } from '../i18n'
 import { texteErreur } from '../i18n/erreurs'
+import { fr } from '../i18n/fr'
 import PanneauErreur from './PanneauErreur.vue'
 import UiBouton from './UiBouton.vue'
 import UiChamp from './UiChamp.vue'
@@ -19,6 +20,8 @@ const props = defineProps<{
   erreur: unknown
   /** Met le curseur dans le champ a l'ouverture (correction d'un pseudo deja pris). */
   focaliser?: boolean
+  /** `changement` : on change son pseudo dans une salle ou on est deja (le texte d'un pseudo pris n'invite pas a « entrer »). */
+  contexte?: 'arrivee' | 'changement'
 }>()
 const emit = defineEmits<{ valider: [pseudo: string] }>()
 
@@ -35,7 +38,9 @@ const erreurDuChamp = computed(
 const erreurChamp = computed(() => {
   if (!refuseLocalement.value && !erreurDuChamp.value) return undefined
   const source = refuseLocalement.value ? new ErreurApi('PSEUDO_INVALIDE', 422) : props.erreur
-  const { passe, sauf, faire } = texteErreur(source)
+  const pris = source instanceof ErreurApi && source.code === 'PSEUDO_DEJA_PRIS'
+  const { passe, sauf, faire } =
+    pris && props.contexte === 'changement' ? fr.changerPseudo.pris : texteErreur(source)
   return `${passe} ${sauf} ${faire}`
 })
 

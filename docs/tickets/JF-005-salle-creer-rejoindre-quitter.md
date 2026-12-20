@@ -142,7 +142,7 @@ Les erreurs réutilisent la table `errors` de JF-004 ; aucun texte d'erreur nouv
 - Choisir un jeu, lancer une partie, « prêt » : JF-007.
 - Temps réel (présence, départs en direct) : JF-006 ; la lecture régulière disparaît à ce moment-là.
 - **Aperçu d'une salle avant de la rejoindre** (« Léa t'invite », salle pleine ou fermée vue avant de taper un pseudo) : reporté par le back, ajout compatible plus tard ; en attendant, l'écran du lien dit « Tu es invité dans la salle {code}. ».
-- **Choisir un pseudo différent pour chaque salle de son propre chef** : le contrat le permet (`pseudo` facultatif), le front ne l'utilise que pour corriger un `PSEUDO_DEJA_PRIS`. Renommer le joueur : refusé par le back. Expulser, nommer la salle : voir la feuille de route.
+- **Choisir un pseudo différent pour chaque salle de son propre chef** : le contrat le permet (`pseudo` facultatif), le front ne l’utilise que pour corriger un `PSEUDO_DEJA_PRIS` à l’arrivée. Renommer le joueur : JF-012. Expulser, nommer la salle : voir la feuille de route.
 - Retrouver sa place depuis un autre navigateur ou appareil (le navigateur intégré d'une messagerie compte comme un autre navigateur) ; un joueur fantôme laissé par un autre navigateur est traité par le back (présence), pas par le front.
 
 ## Mise en œuvre (2026-12-20, branche `feat/jf-005-salles`)

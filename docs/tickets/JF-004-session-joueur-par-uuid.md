@@ -108,7 +108,7 @@ errors.<CODE>          { happened, safe, action }  (11 entrées : voir principes
 ## Hors périmètre
 
 - Créer, rejoindre, quitter une salle, le lien d'invitation : JF-005.
-- Renommer un joueur : **refusé par le back** (le pseudo du joueur ne change pas). Pas de « Changer de pseudo » après coup (décision par défaut du 2026-12-20) ; un pseudo pris se corrige **dans une salle** (JF-005).
+- Renommer un joueur : refusé par le back à l’époque (décision par défaut du 2026-12-20), **possible depuis JB-013 : voir JF-012**. Un pseudo pris à l’arrivée se corrige **dans une salle** (JF-005).
 - Retrouver sa place depuis un autre navigateur ou appareil.
 - Présence, déconnexion des autres joueurs, WebSocket : JF-006.
 
@@ -135,6 +135,6 @@ Décisions prises à la mise en œuvre :
 - **Un seul bouton principal par écran** : sur une erreur, le bouton « Réessayer » du panneau est secondaire et le décor disparaît, pour que le message et « Continuer » restent visibles sans défiler à 360 × 640.
 - **Verrou de double toucher** posé dans `PseudoView` (le bouton désactivé ne suffit pas : deux événements peuvent arriver dans le même instant).
 - **Autre onglet qui change de joueur** : `resetQueries()` puis garde rejouée (les écrans montrent le nouveau joueur).
-- Pas de « Changer de pseudo » (décision par défaut du 2026-12-20, ci-dessus).
+- Pas de « Changer de pseudo » à ce moment-là (décision par défaut du 2026-12-20) ; **inversée par le propriétaire le jour même : JF-012**.
 
 Preuves : tests unitaires (stockage, chemin de retour, pseudo, garde sans boucle, erreurs), composants avec routeur, stores et cache réels (`parcours.test.ts`, 30 cas : double toucher, `401` simultanés traités une fois, `429` / `5xx` / coupure qui gardent l'uuid, `storage`, création concurrente, XSS, uuid absent de la page, de l'adresse, de la console et du cache), bout en bout (`e2e/session.spec.ts` : rafraîchissement, uuid inconnu, stockage, axe à 360 px, deux onglets, WebKit). Captures lues : `captures/pseudo-*.png`, `captures/accueil-*.png`.

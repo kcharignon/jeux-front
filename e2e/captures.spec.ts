@@ -243,3 +243,40 @@ test('salle : panneaux et dialogue a 360 px', async ({ page, context }) => {
   await expect(page.getByRole('dialog')).toBeVisible()
   await page.screenshot({ path: 'captures/salle-quitter-360x640.png' })
 })
+
+// « Changer de pseudo » (JF-012) : le dialogue dans une salle (vide, pseudo pris), sur l'accueil, clair et sombre.
+for (const theme of THEMES) {
+  for (const taille of [TAILLES[0], TAILLES[2]]) {
+    test(`changer de pseudo ${taille.nom} ${theme}`, async ({ page, context }) => {
+      const { back } = await entrerDansUneSalle(page, context, ['Tom', 'Max'])
+      await page.setViewportSize({ width: taille.largeur, height: taille.hauteur })
+      await page.emulateMedia({ colorScheme: theme === 'clair' ? 'light' : 'dark' })
+      await page.goto('/salle/K7M2QX')
+      await expect(page.getByText('3 joueurs sur 8')).toBeVisible()
+      await page.screenshot({ path: `captures/pseudo-ligne-${taille.nom}-${theme}.png` })
+
+      await page.getByRole('button', { name: /Changer de pseudo/ }).click()
+      const dialogue = page.getByRole('dialog', { name: 'Changer de pseudo' })
+      await expect(dialogue.getByLabel('Ton pseudo')).toBeFocused()
+      await page.screenshot({ path: `captures/changer-pseudo-${taille.nom}-${theme}.png` })
+
+      await dialogue.getByLabel('Ton pseudo').fill('max')
+      await dialogue.getByRole('button', { name: 'Enregistrer' }).click()
+      await expect(dialogue.getByText('Choisis-en un autre.')).toBeVisible()
+      await page.screenshot({ path: `captures/changer-pseudo-pris-${taille.nom}-${theme}.png` })
+
+      expect(back.salles.get('K7M2QX')?.membres).toHaveLength(3)
+    })
+  }
+}
+
+test("changer de pseudo depuis l'accueil a 360 px", async ({ page, context }) => {
+  await entrerDansUneSalle(page, context, ['Tom'])
+  await page.setViewportSize({ width: 360, height: 640 })
+  await page.goto('/')
+  await expect(page.getByRole('button', { name: 'Changer de pseudo' })).toBeVisible()
+  await page.screenshot({ path: 'captures/accueil-changer-360x640.png' })
+  await page.getByRole('button', { name: 'Changer de pseudo' }).click()
+  await expect(page.getByRole('dialog', { name: 'Changer de pseudo' })).toBeVisible()
+  await page.screenshot({ path: 'captures/changer-pseudo-accueil-360x640.png' })
+})

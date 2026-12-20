@@ -18,6 +18,8 @@ Puis ouvre **http://localhost:18173** : choisis un pseudo, crée une salle, copi
 
 **Jouer à deux** : ouvre le lien d'invitation dans **une fenêtre privée** ou **un autre navigateur** (un navigateur = un joueur : l'identité est gardée dans le navigateur). Le premier joueur voit arriver le second en quelques secondes.
 
+**Changer de pseudo** : touche ta propre ligne dans la salle (ou « Changer de pseudo » sur l'accueil) ; les autres voient le nouveau nom, à la même place, en quelques secondes.
+
 - `make stop` arrête le front (et seulement lui). `make help` liste toutes les commandes.
 - Sur le faux serveur du back (`make mock` dans `jeux-back`, port 18082) : `make start-mock`.
 - Une adresse de back différente : `BACK_URL=http://host.docker.internal:PORT make start`.

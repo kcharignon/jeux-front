@@ -6,6 +6,7 @@ import { heureDeFermeture } from '../fonctionnalites/salle/heure'
 import { copierLien, inviter, lienInvitation } from '../fonctionnalites/salle/invitation'
 import { t } from '../i18n'
 import CodeSalle from './CodeSalle.vue'
+import DialogueChangerPseudo from './DialogueChangerPseudo.vue'
 import FondDecor from './FondDecor.vue'
 import ListeJoueurs from './ListeJoueurs.vue'
 import PanneauErreur from './PanneauErreur.vue'
@@ -32,9 +33,11 @@ const emit = defineEmits<{ quitter: [] }>()
 
 const titre = ref<InstanceType<typeof CodeSalle> | null>(null)
 const confirmation = ref(false)
-const copie = ref(false)
+const renommage = ref(false)
+// Phrase brievement annoncee (« Lien copie », « Pseudo change ») ; elle disparait seule.
+const info = ref<string | null>(null)
 const lienAMain = ref<string | null>(null)
-let minuteurCopie: ReturnType<typeof setTimeout> | undefined
+let minuteurInfo: ReturnType<typeof setTimeout> | undefined
 
 const seul = computed(() => props.salle.joueurs.length <= 1)
 const compte = computed(() =>
@@ -43,13 +46,16 @@ const compte = computed(() =>
     : t('salle.plusieursJoueurs', { n: props.salle.joueurs.length, max: props.salle.capacite }),
 )
 const heure = computed(() => heureDeFermeture(props.salle.expireLe))
-const statut = computed(() => (copie.value ? t('salle.copie') : props.annonces.join(' ')))
+const statut = computed(() => info.value ?? props.annonces.join(' '))
+// Son propre pseudo dans cette salle (il peut differer de celui du joueur apres une correction a l'arrivee).
+const monPseudo = computed(() => props.salle.joueurs.find((joueur) => joueur.estMoi)?.pseudo ?? '')
 
-function montrerCopie() {
-  copie.value = true
-  clearTimeout(minuteurCopie)
-  minuteurCopie = setTimeout(() => (copie.value = false), 3000)
+function montrerInfo(texte: string) {
+  info.value = texte
+  clearTimeout(minuteurInfo)
+  minuteurInfo = setTimeout(() => (info.value = null), 3000)
 }
+const montrerCopie = () => montrerInfo(t('salle.copie'))
 
 async function inviterAmi() {
   const resultat = await inviter(props.salle.code)
@@ -76,7 +82,7 @@ onMounted(() => titre.value?.focaliser())
     <CodeSalle ref="titre" :code="salle.code" />
     <p v-if="message" class="text-center text-doux">{{ message }}</p>
     <p class="text-center text-lg font-bold">{{ compte }}</p>
-    <ListeJoueurs :joueurs="salle.joueurs" />
+    <ListeJoueurs :joueurs="salle.joueurs" @renommer="renommage = true" />
     <div v-if="seul" class="flex items-center justify-center gap-3">
       <UiIllustration nom="attente" class="w-24 shrink-0" />
       <p class="text-lg">{{ t('salle.seul') }}</p>
@@ -113,6 +119,12 @@ onMounted(() => titre.value?.focaliser())
     <UiBouton variante="discret" :chargement="quitterEnCours" @click="confirmation = true">
       {{ t('salle.quitter') }}
     </UiBouton>
+    <DialogueChangerPseudo
+      :ouvert="renommage"
+      :pseudo-actuel="monPseudo"
+      @fermer="renommage = false"
+      @change="montrerInfo(t('changerPseudo.fait'))"
+    />
     <UiDialogue
       :ouvert="confirmation"
       :titre="t('salle.quitterQuestion')"

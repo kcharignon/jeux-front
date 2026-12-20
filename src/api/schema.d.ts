@@ -64,6 +64,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/moi/pseudo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Changer son pseudo, meme apres avoir rejoint une salle
+         * @description Le nouveau pseudo remplace celui du joueur (il servira pour les prochaines salles) ET celui qu'il porte dans sa salle courante, s'il en a une, en un seul geste : tout ou rien. Si un autre membre de sa salle porte deja ce pseudo (casse, accents et caracteres invisibles ignores), `PSEUDO_DEJA_PRIS` et rien ne change. Choisir une ecriture proche du sien (`lea` pour `Lea`) est permis. Rend le joueur courant a jour (comme `lireMoi`).
+         */
+        put: operations["changerPseudo"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/salles": {
         parameters: {
             query?: never;
@@ -115,7 +135,7 @@ export interface paths {
         put?: never;
         /**
          * Rejoindre une salle par son code (lien d'invitation) ou y revenir
-         * @description Idempotent. Si le joueur est deja membre de cette salle (rafraichissement, retour apres coupure), la salle est rendue telle quelle, son pseudo d'origine est conserve et le `pseudo` eventuellement envoye est ignore. Sinon il est ajoute (avec `pseudo` s'il est donne, sinon le pseudo du joueur), apres avoir quitte automatiquement la salle ou il etait ; si la salle ne peut pas l'accueillir, rien ne change (il reste dans l'ancienne). Le corps est facultatif.
+         * @description Idempotent. Si le joueur est deja membre de cette salle (rafraichissement, retour apres coupure), la salle est rendue telle quelle, son pseudo dans la salle est conserve (pour le changer : `changerPseudo`) et le `pseudo` eventuellement envoye est ignore. Sinon il est ajoute (avec `pseudo` s'il est donne, sinon le pseudo du joueur), apres avoir quitte automatiquement la salle ou il etait ; si la salle ne peut pas l'accueillir, rien ne change (il reste dans l'ancienne). Le corps est facultatif.
          */
         post: operations["rejoindreSalle"];
         delete?: never;
@@ -172,7 +192,7 @@ export interface components {
              * @example 2026-12-20T02:30:00+00:00
              */
             expireLe: string;
-            /** @description Membres, dans l'ordre d'arrivee. Le pseudo est unique dans la salle : le front peut s'en servir de cle. */
+            /** @description Membres, dans l'ordre d'arrivee. Le pseudo est unique dans la salle a chaque instant, mais il PEUT changer (`changerPseudo`) : ne pas s'en servir comme cle durable (l'ordre d'arrivee, lui, ne change pas). */
             joueurs: components["schemas"]["JoueurDansSalle"][];
         };
         JoueurDansSalle: {
@@ -229,6 +249,13 @@ export interface components {
          * @enum {string}
          */
         CodeErreur: "REQUETE_INVALIDE" | "PSEUDO_INVALIDE" | "NON_AUTHENTIFIE" | "PAS_DANS_LA_SALLE" | "SALLE_INTROUVABLE" | "SALLE_PLEINE" | "PSEUDO_DEJA_PRIS" | "TROP_DE_REQUETES" | "ERREUR_INTERNE";
+        ChangerPseudoCorps: {
+            /**
+             * @description Nouveau pseudo, memes regles que `CreerJoueurCorps.pseudo`. Il remplace le pseudo du joueur ET celui qu'il porte dans sa salle.
+             * @example Lea la boss
+             */
+            pseudo: string;
+        };
     };
     responses: {
         /** @description JSON illisible, corps de type inattendu ou champ obligatoire absent : `REQUETE_INVALIDE`. Un corps absent est valide quand il est facultatif. */
@@ -401,6 +428,51 @@ export interface operations {
                 };
             };
             401: components["responses"]["NonAuthentifie"];
+            429: components["responses"]["TropDeRequetes"];
+            default: components["responses"]["ErreurInattendue"];
+        };
+    };
+    changerPseudo: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChangerPseudoCorps"];
+            };
+        };
+        responses: {
+            /** @description Le joueur courant, avec son nouveau pseudo. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Moi"];
+                };
+            };
+            400: components["responses"]["RequeteInvalide"];
+            401: components["responses"]["NonAuthentifie"];
+            /** @description Un autre membre de la salle du joueur porte deja ce pseudo : `PSEUDO_DEJA_PRIS`. Rien n'a change ; action possible : en proposer un autre. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "error": {
+                     *         "message": "PSEUDO_DEJA_PRIS"
+                     *       }
+                     *     }
+                     */
+                    "application/json": components["schemas"]["Erreur"];
+                };
+            };
+            422: components["responses"]["PseudoInvalide"];
             429: components["responses"]["TropDeRequetes"];
             default: components["responses"]["ErreurInattendue"];
         };

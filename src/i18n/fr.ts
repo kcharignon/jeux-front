@@ -46,6 +46,7 @@ export const fr = {
     deplace: 'Tu es maintenant dans la salle {code}.',
     aRejoint: '{pseudo} a rejoint la salle.',
     aQuitte: '{pseudo} a quitté la salle.',
+    aRenomme: '{ancien} s’appelle maintenant {nouveau}.',
     rejoindreCode: 'Rejoindre la salle {code}',
     lectureEnPanne: 'On n’arrive plus à mettre la liste à jour.',
   },
@@ -69,6 +70,18 @@ export const fr = {
     invite: 'Tu es invité dans la salle {code}.',
     continuer: 'Continuer',
     rejoindre: 'Rejoindre la salle',
+    changer: 'Changer de pseudo',
+  },
+  changerPseudo: {
+    titre: 'Changer de pseudo',
+    enregistrer: 'Enregistrer',
+    annuler: 'Annuler',
+    fait: 'Pseudo changé.',
+    pris: {
+      passe: 'Quelqu’un a déjà ce pseudo dans cette salle.',
+      sauf: 'Ton pseudo n’a pas changé.',
+      faire: 'Choisis-en un autre.',
+    },
   },
   introuvable: {
     passe: 'Cette page n’existe pas.',

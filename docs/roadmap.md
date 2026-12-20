@@ -20,6 +20,7 @@ Règles : un ticket = une branche = une PR ; on coche ici dans la même PR ; un 
 | JF-009 | Installable (manifeste, icônes, service worker statique seulement), mise à jour sans recharger une partie | JF-001 | à faire |
 | JF-010 | Livraison : image statique, release, déploiement par le back, CSP et en-têtes vérifiés | JB-010 | à faire |
 | JF-011 | Deuxième plateau à information cachée (main privée) | JB-011 | à faire |
+| [JF-012](tickets/JF-012-changer-de-pseudo.md) | Changer de pseudo, même dans une salle (dialogue, liste sans pseudo comme clé, annonces) | JB-013 | fait (2026-12-20, branche `feat/jf-012-changer-pseudo`) |
 
 ## Décisions par défaut du 2026-12-20 (à confirmer par le propriétaire, réversibles)
 
@@ -29,7 +30,7 @@ Prises pour livrer vite un parcours jouable ; chacune est une ligne à changer.
 - **Quitter une salle** : une question courte à deux boutons avant d'appeler le back (« Quitter la salle ? » : **Quitter** / **Rester**).
 - **Heure de fermeture** : affichée discrètement dans la salle, « Salle ouverte jusqu'à 22 h 30 » (depuis `expireLe`).
 - **Un navigateur = un joueur** ; pas de gestion des joueurs fantômes (question ouverte côté back).
-- **Pas de compte, pas de « Changer de pseudo » après coup** : le pseudo se donne une fois, au premier passage ; un pseudo pris se corrige dans la salle visée.
+- **Pas de compte. Changer de pseudo : oui, à tout moment** (décision du propriétaire du 2026-12-20, elle remplace « pas de Changer de pseudo après coup » : ticket JF-012). Un pseudo pris à l’arrivée se corrige dans la salle visée.
 - **Lien d'invitation** : texte neutre « Tu es invité dans la salle K7M2QX » (l'aperçu public du back est reporté).
 
 ## Hors périmètre (noté, non traité)
@@ -38,7 +39,7 @@ Comptes avec e-mail, historique et classements, chat, notifications push, applic
 
 Notés au cadrage de JF-004 / JF-005 (2026-12-19), non traités, avec ce qui les débloquerait :
 
-- **Renommer un joueur** : refusé par le back (le pseudo copié dans chaque salle serait à resynchroniser). Le pseudo d'un joueur ne change pas ; **pas de « Changer de pseudo » après coup** (décision par défaut du 2026-12-20), et un pseudo pris se corrige **dans la salle**, en rappelant `rejoindre` avec `{pseudo}` (même uuid).
+- **Renommer un joueur** : possible depuis JB-013 (`PUT /api/v1/moi/pseudo`, tout ou rien entre le joueur et sa salle) ; le front l’a branché dans JF-012. Un pseudo pris à l’arrivée se corrige toujours en rappelant `rejoindre` avec `{pseudo}` (même uuid).
 - **Aperçu d'une salle avant de la rejoindre** (« Léa t'invite », salle pleine ou fermée détectée avant de taper un pseudo) : reporté par le back, ajout compatible plus tard (`GET /api/v1/salles/{code}/apercu` demandé). D'ici là : « Tu es invité dans la salle {code}. »
 - **Retrouver sa place depuis un autre navigateur ou un autre appareil** : l'identité vit dans le navigateur (ADR 0003). Hors décision du propriétaire.
 - **Deux joueurs sur un même navigateur** (même `localStorage`) : fenêtre privée ou autre navigateur ; à noter dans le `README` au premier écran branché.

@@ -156,3 +156,71 @@ test('parcours reel : un pseudo deja pris se corrige dans la salle, sans nouveau
     }
   }
 })
+
+test('parcours reel : changer de pseudo en salle (autre navigateur, meme place), pseudo pris, puis sans salle', async ({
+  browser,
+}) => {
+  const lea = await ouvrirJoueur(browser)
+  const tom = await ouvrirJoueur(browser)
+  const pseudoLea = `Lia${marque}`
+  const pseudoTom = `Tim${marque}`
+  try {
+    await lea.page.goto('/')
+    await lea.page.getByLabel('Ton pseudo').fill(pseudoLea)
+    await lea.page.getByRole('button', { name: 'Continuer' }).click()
+    await lea.page.getByRole('button', { name: 'Créer une salle' }).click()
+    await expect(lea.page.getByText('1 joueur sur 8')).toBeVisible()
+    const code = await codeAffiche(lea.page)
+
+    await tom.page.goto(`/salle/${code}`)
+    await tom.page.getByLabel('Ton pseudo').fill(pseudoTom)
+    await tom.page.getByRole('button', { name: 'Rejoindre la salle' }).click()
+    await expect(tom.page.getByText('2 joueurs sur 8')).toBeVisible()
+    await expect(lea.page.getByText('2 joueurs sur 8')).toBeVisible({ timeout: 10_000 })
+
+    // Tom se renomme : un pseudo deja pris d'abord (casse ignoree), puis un libre
+    await tom.page.getByRole('button', { name: /Changer de pseudo/ }).click()
+    const dialogue = tom.page.getByRole('dialog', { name: 'Changer de pseudo' })
+    await dialogue.getByLabel('Ton pseudo').fill(pseudoLea.toUpperCase())
+    await dialogue.getByRole('button', { name: 'Enregistrer' }).click()
+    await expect(dialogue.getByText('Quelqu’un a déjà ce pseudo dans cette salle.')).toBeVisible()
+    await dialogue.getByLabel('Ton pseudo').fill(`Tomas${marque}`)
+    await dialogue.getByRole('button', { name: 'Enregistrer' }).click()
+    await expect(dialogue).toBeHidden()
+
+    // Lea voit le nouveau nom a la meme place (2e), annonce comme un changement et non un depart
+    const noms = lea.page.getByRole('list', { name: 'Joueurs dans la salle' }).locator('bdi')
+    await expect(noms).toHaveText([pseudoLea, `Tomas${marque}`], { timeout: 10_000 })
+    await expect(lea.page.getByRole('status')).toContainText(
+      `${pseudoTom} s’appelle maintenant Tomas${marque}.`,
+    )
+
+    // Rafraichir : toujours le nouveau pseudo, a la meme place
+    await tom.page.reload()
+    await expect(
+      tom.page.getByRole('list', { name: 'Joueurs dans la salle' }).locator('bdi'),
+    ).toHaveText([pseudoLea, `Tomas${marque}`])
+
+    // Tom quitte la salle puis se renomme depuis l'accueil (sans salle) : le nom servira pour la prochaine
+    await tom.page.getByRole('button', { name: 'Quitter la salle' }).click()
+    await tom.page.getByRole('button', { name: 'Quitter', exact: true }).click()
+    await expect(tom.page.getByRole('heading', { level: 1 })).toContainText(`Tomas${marque}`)
+    await tom.page.getByRole('button', { name: 'Changer de pseudo' }).click()
+    await dialogue.getByLabel('Ton pseudo').fill(`Tomi${marque}`)
+    await dialogue.getByRole('button', { name: 'Enregistrer' }).click()
+    await expect(tom.page.getByRole('heading', { level: 1 })).toContainText(`Tomi${marque}`)
+    await tom.page.goto(`/salle/${code}`)
+    await expect(
+      tom.page.getByRole('list', { name: 'Joueurs dans la salle' }).locator('bdi'),
+    ).toHaveText([pseudoLea, `Tomi${marque}`])
+  } finally {
+    for (const joueur of [lea, tom]) {
+      expect(
+        joueur.erreursConsole.filter(
+          (m) => !m.includes('404') && !m.includes('403') && !m.includes('409'),
+        ),
+      ).toEqual([])
+      await joueur.contexte.close()
+    }
+  }
+})
