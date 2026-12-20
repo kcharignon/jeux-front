@@ -5,10 +5,18 @@ import UiEtiquette from './UiEtiquette.vue'
 import UiIllustration from './UiIllustration.vue'
 
 // Les joueurs de la salle, dans l'ordre d'arrivee (qui ne change jamais, meme quand quelqu'un change de pseudo) : la cle
-// de liste est la PLACE, jamais le pseudo (il peut changer entre deux lectures). Sa propre ligne est un bouton : la toucher
+// de liste est l'identifiant PUBLIC du membre, jamais le pseudo (il peut changer entre deux lectures). Sa propre ligne est un bouton : la toucher
 // ouvre « Changer de pseudo ». « Hote » et « toi » sont des MOTS : l'information ne tient jamais a la couleur du pion.
-defineProps<{ joueurs: readonly JoueurDansSalle[] }>()
+// `presents` : qui est connecte en ce moment (`null` : on ne sait pas, rien n'est montre). Un joueur hors ligne reste dans la
+// liste (il revient) : rond vide et mot « Hors ligne » ; rond plein et mot « En ligne » : jamais la couleur seule.
+const props = withDefaults(
+  defineProps<{ joueurs: readonly JoueurDansSalle[]; presents?: readonly string[] | null }>(),
+  { presents: null },
+)
 const emit = defineEmits<{ renommer: [] }>()
+
+const horsLigne = (joueur: JoueurDansSalle): boolean =>
+  props.presents !== null && !joueur.estMoi && !props.presents.includes(joueur.id)
 
 const COULEURS = ['menthe', 'corail', 'ambre', 'indigo', 'rose', 'ciel'] as const
 function styleDuPion(index: number) {
@@ -19,7 +27,7 @@ function styleDuPion(index: number) {
 
 <template>
   <ul :aria-label="t('salle.joueurs')" class="flex flex-col gap-2">
-    <li v-for="(joueur, index) in joueurs" :key="index">
+    <li v-for="(joueur, index) in joueurs" :key="joueur.id">
       <component
         :is="joueur.estMoi ? 'button' : 'div'"
         :type="joueur.estMoi ? 'button' : undefined"
@@ -29,10 +37,26 @@ function styleDuPion(index: number) {
         "
         @click="joueur.estMoi && emit('renommer')"
       >
-        <UiIllustration nom="pion" class="size-10 shrink-0" :style="styleDuPion(index)" />
+        <UiIllustration
+          nom="pion"
+          class="size-10 shrink-0"
+          :class="horsLigne(joueur) && 'opacity-50'"
+          :style="styleDuPion(index)"
+        />
         <bdi class="min-w-0 flex-1 text-lg font-bold [overflow-wrap:anywhere]">{{
           joueur.pseudo
         }}</bdi>
+        <span
+          v-if="presents !== null && !joueur.estMoi"
+          class="flex shrink-0 items-center gap-1.5 text-sm text-doux"
+        >
+          <span
+            class="size-3 rounded-full"
+            :class="horsLigne(joueur) ? 'border-2 border-doux' : 'bg-primaire'"
+            aria-hidden="true"
+          />
+          {{ horsLigne(joueur) ? t('salle.horsLigne') : t('salle.enLigne') }}
+        </span>
         <UiEtiquette v-if="joueur.estHote">{{ t('salle.hote') }}</UiEtiquette>
         <UiEtiquette v-if="joueur.estMoi">{{ t('salle.toi') }}</UiEtiquette>
         <template v-if="joueur.estMoi">

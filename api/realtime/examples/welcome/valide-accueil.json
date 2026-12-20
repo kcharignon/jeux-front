@@ -1,0 +1,10 @@
+{
+  "v": 1,
+  "type": "welcome",
+  "payload": {
+    "version": 1,
+    "heureServeur": "2026-12-20T12:00:00+00:00",
+    "pingSecondes": 25,
+    "silenceMaxSecondes": 60
+  }
+}

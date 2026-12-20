@@ -164,6 +164,66 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/realtime/tickets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Obtenir un ticket pour ouvrir la connexion temps reel
+         * @description Le navigateur ne peut pas envoyer d'en-tete `Authorization` en ouvrant un WebSocket, et l'uuid du joueur ne doit jamais figurer dans une adresse. Le front demande donc un ticket ici (avec son `Bearer`), puis l'envoie dans le premier message `hello` de la connexion (protocole : `docs/realtime/protocole.md`). Le ticket est SECRET, a usage unique et valable `expireDans` secondes : en demander un nouveau a chaque (re)connexion, sans le garder ni l'afficher. Le serveur n'en conserve que l'empreinte.
+         */
+        post: operations["emettreTicketRealtime"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/jeux": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Lister les jeux auxquels on peut jouer
+         * @description Le catalogue du serveur : l'hote en choisit un pour lancer une partie dans sa salle. Un jeu n'a que son identifiant stable, son nom et ses bornes de joueurs.
+         */
+        get: operations["listerJeux"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/salles/{code}/parties": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Lancer une partie dans sa salle (hote seulement)
+         * @description Reserve a l'hote. Les joueurs de la partie sont les membres presents dans la salle a cet instant, dans l'ordre d'arrivee ; qui arrive apres regarde. Rend la salle, dont `partie` est desormais renseignee (`jeu`, `id`) : le front passe a l'ecran du jeu. Tout ou rien : si le jeu refuse, la salle ne change pas.
+         */
+        post: operations["lancerPartie"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -192,10 +252,22 @@ export interface components {
              * @example 2026-12-20T02:30:00+00:00
              */
             expireLe: string;
-            /** @description Membres, dans l'ordre d'arrivee. Le pseudo est unique dans la salle a chaque instant, mais il PEUT changer (`changerPseudo`) : ne pas s'en servir comme cle durable (l'ordre d'arrivee, lui, ne change pas). */
+            /**
+             * @description Numero du dernier evenement de salle deja reflete par cet etat (journal de la salle, ADR 0011). Le temps reel reprend a `seq + 1` : aucun trou entre cette lecture et l'ouverture du WebSocket.
+             * @example 3
+             */
+            seq: number;
+            /** @description Membres, dans l'ordre d'arrivee. Le pseudo est unique dans la salle a chaque instant, mais il PEUT changer (`changerPseudo`) : la cle d'un membre est son `id`, pas son pseudo (l'ordre d'arrivee ne change pas non plus). */
             joueurs: components["schemas"]["JoueurDansSalle"][];
+            /** @description La partie que joue la salle (lancee par l'hote : `lancerPartie`), ou null s'il n'y en a pas. Le temps reel l'annonce par l'evenement de salle `partie.lancee`. */
+            partie: components["schemas"]["PartieEnCours"] | null;
         };
         JoueurDansSalle: {
+            /**
+             * @description Identifiant PUBLIC du membre dans cette salle : 8 caracteres de l'alphabet des codes, opaque. Stable tant qu'il reste dans la salle (un renommage le garde ; partir puis revenir en donne un autre). C'est la cle a utiliser dans l'interface et dans les evenements du temps reel. Ce n'est PAS l'identifiant du joueur (secret).
+             * @example R4TQ8M2K
+             */
+            id: string;
             /** @example Lea */
             pseudo: string;
             /** @description Vrai pour l'hote (celui qui a cree la salle, ou son successeur). */
@@ -248,13 +320,68 @@ export interface components {
          * @description Code stable que le front traduit.
          * @enum {string}
          */
-        CodeErreur: "REQUETE_INVALIDE" | "PSEUDO_INVALIDE" | "NON_AUTHENTIFIE" | "PAS_DANS_LA_SALLE" | "SALLE_INTROUVABLE" | "SALLE_PLEINE" | "PSEUDO_DEJA_PRIS" | "TROP_DE_REQUETES" | "ERREUR_INTERNE";
+        CodeErreur: "REQUETE_INVALIDE" | "PSEUDO_INVALIDE" | "NON_AUTHENTIFIE" | "PAS_DANS_LA_SALLE" | "SALLE_INTROUVABLE" | "SALLE_PLEINE" | "PSEUDO_DEJA_PRIS" | "PAS_HOTE" | "PARTIE_EN_COURS" | "PARTIE_INTROUVABLE" | "JEU_INCONNU" | "NOMBRE_DE_JOUEURS_INVALIDE" | "ACTION_ILLEGALE" | "PARTIE_TERMINEE" | "TROP_DE_REQUETES" | "ERREUR_INTERNE";
         ChangerPseudoCorps: {
             /**
              * @description Nouveau pseudo, memes regles que `CreerJoueurCorps.pseudo`. Il remplace le pseudo du joueur ET celui qu'il porte dans sa salle.
              * @example Lea la boss
              */
             pseudo: string;
+        };
+        TicketRealtime: {
+            /**
+             * @description Ticket SECRET, a usage unique, a envoyer dans le message `hello` de la connexion WebSocket. 43 caracteres base64url. Rendu par cette seule reponse ; jamais dans une adresse, un journal ou l'interface.
+             * @example q3H2n0kXw7e-1B9sZr5Yp4TfGv8uJm6LdA_cOiRhNzE
+             */
+            ticket: string;
+            /**
+             * @description Secondes de validite (30) : ouvrir la connexion tout de suite.
+             * @example 30
+             */
+            expireDans: number;
+        };
+        Jeu: {
+            /**
+             * @description Identifiant stable du jeu, celui a donner pour lancer une partie.
+             * @example dessine-des-mots
+             */
+            id: string;
+            /**
+             * @description Nom a afficher.
+             * @example Dessine des mots
+             */
+            nom: string;
+            /**
+             * @description Nombre minimal de joueurs pour lancer une partie.
+             * @example 2
+             */
+            joueursMin: number;
+            /**
+             * @description Nombre maximal de joueurs.
+             * @example 8
+             */
+            joueursMax: number;
+        };
+        PartieEnCours: {
+            /**
+             * @description Identifiant du jeu (`listerJeux`).
+             * @example dessine-des-mots
+             */
+            jeu: string;
+            /**
+             * Format: uuid
+             * @description Identifiant de la partie (uuid v7). Ce n'est PAS un secret (celui du joueur l'est) : le temps reel le cite dans les messages du jeu.
+             * @example 018f0000-0000-7000-8000-000000000009
+             */
+            id: string;
+        };
+        LancerPartieCorps: {
+            /**
+             * @description Identifiant d'un jeu du catalogue (`listerJeux`).
+             * @default
+             * @example dessine-des-mots
+             */
+            jeu: string;
         };
     };
     responses: {
@@ -613,6 +740,139 @@ export interface operations {
                 content?: never;
             };
             401: components["responses"]["NonAuthentifie"];
+            429: components["responses"]["TropDeRequetes"];
+            default: components["responses"]["ErreurInattendue"];
+        };
+    };
+    emettreTicketRealtime: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Ticket emis. Rendu par cette seule reponse. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TicketRealtime"];
+                };
+            };
+            401: components["responses"]["NonAuthentifie"];
+            429: components["responses"]["TropDeRequetes"];
+            default: components["responses"]["ErreurInattendue"];
+        };
+    };
+    listerJeux: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Les jeux, dans un ordre stable. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        member: components["schemas"]["Jeu"][];
+                        /** @example 1 */
+                        totalItems: number;
+                    };
+                };
+            };
+            401: components["responses"]["NonAuthentifie"];
+            429: components["responses"]["TropDeRequetes"];
+            default: components["responses"]["ErreurInattendue"];
+        };
+    };
+    lancerPartie: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Code de la salle : 6 caracteres parmi `ABCDEFGHJKMNPQRSTUVWXYZ23456789` (ni 0, 1, I, L, O). Accepte sans tenir compte de la casse, rendu en majuscules. Un code mal forme est traite comme une salle introuvable. */
+                code: components["parameters"]["CodeSalle"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LancerPartieCorps"];
+            };
+        };
+        responses: {
+            /** @description La partie est lancee ; la salle a jour. */
+            201: {
+                headers: {
+                    /** @description La salle : `/api/v1/salles/{code}`. */
+                    Location?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Salle"];
+                };
+            };
+            400: components["responses"]["RequeteInvalide"];
+            401: components["responses"]["NonAuthentifie"];
+            /** @description Le joueur n'est pas dans la salle (`PAS_DANS_LA_SALLE`) ou n'en est pas l'hote (`PAS_HOTE`). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erreur"];
+                };
+            };
+            /** @description Code de salle inconnu (`SALLE_INTROUVABLE`) ou jeu absent du catalogue (`JEU_INCONNU`). */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erreur"];
+                };
+            };
+            /** @description Une partie est deja en cours dans la salle : `PARTIE_EN_COURS`. Rien ne change. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "error": {
+                     *         "message": "PARTIE_EN_COURS"
+                     *       }
+                     *     }
+                     */
+                    "application/json": components["schemas"]["Erreur"];
+                };
+            };
+            /** @description Le nombre de joueurs de la salle n'est pas celui que le jeu accepte : `NOMBRE_DE_JOUEURS_INVALIDE` (le catalogue donne les bornes). */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "error": {
+                     *         "message": "NOMBRE_DE_JOUEURS_INVALIDE"
+                     *       }
+                     *     }
+                     */
+                    "application/json": components["schemas"]["Erreur"];
+                };
+            };
             429: components["responses"]["TropDeRequetes"];
             default: components["responses"]["ErreurInattendue"];
         };

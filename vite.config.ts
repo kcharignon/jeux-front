@@ -4,9 +4,10 @@ import tailwindcss from '@tailwindcss/vite'
 import vue from '@vitejs/plugin-vue'
 import { defineConfig } from 'vite'
 
-// Le navigateur ne parle qu'a UNE origine (ce serveur) : /api et /ws sont relayes vers le back.
-// L'adresse du back vient de BACK_URL (compose.yaml, .env), jamais du code (ADR 0008).
+// Le navigateur ne parle qu'a UNE origine (ce serveur) : /api est relaye vers le back, /ws vers son serveur temps reel
+// (deux processus du back, deux ports). Les adresses viennent de BACK_URL et REALTIME_URL (compose.yaml, .env), jamais du code (ADR 0008).
 const adresseBack = process.env.BACK_URL ?? 'http://host.docker.internal:18080'
+const adresseTempsReel = process.env.REALTIME_URL ?? 'http://host.docker.internal:18081'
 const port = Number(process.env.FRONT_PORT ?? 18173)
 
 export default defineConfig({
@@ -38,8 +39,16 @@ export default defineConfig({
         },
       },
       '/ws': {
-        target: adresseBack,
+        target: adresseTempsReel,
         ws: true,
+        configure(proxy) {
+          proxy.on('error', (erreur) => {
+            console.error(
+              `[proxy] le serveur temps reel ne repond pas sur ${adresseTempsReel} (${erreur.message}). ` +
+                'Lance-le (make realtime dans jeux-back) ou change REALTIME_URL. La salle reste lue toutes les 3 secondes.',
+            )
+          })
+        },
       },
     },
   },

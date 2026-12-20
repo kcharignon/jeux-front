@@ -1,0 +1,22 @@
+{
+  "v": 1,
+  "type": "room.snapshot",
+  "payload": {
+    "salle": {
+      "code": "K7M2QX",
+      "capacite": 8,
+      "expireLe": "2026-12-20T20:00:00+00:00",
+      "seq": 3,
+      "joueurs": [
+        {
+          "id": "018f0000-0000-7000-8000-000000000001",
+          "pseudo": "Lea",
+          "estHote": true,
+          "estMoi": true
+        }
+      ],
+      "partie": null
+    },
+    "presents": []
+  }
+}

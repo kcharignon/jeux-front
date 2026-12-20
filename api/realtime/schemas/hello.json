@@ -1,0 +1,35 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://soiree-jeux.kantin.eu/schemas/realtime/v1/hello.json",
+  "title": "hello",
+  "description": "Premier message de la connexion, dans les 5 secondes : le ticket obtenu par POST /api/v1/realtime/tickets. Secret : ne jamais le journaliser.",
+  "x-sens": "client vers serveur",
+  "type": "object",
+  "required": [
+    "v",
+    "type",
+    "payload"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "v": {
+      "const": 1
+    },
+    "type": {
+      "const": "hello"
+    },
+    "payload": {
+      "type": "object",
+      "required": [
+        "ticket"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "ticket": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-]{43}$"
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,38 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://soiree-jeux.kantin.eu/schemas/realtime/v1/room.presence.json",
+  "title": "room.presence",
+  "description": "Qui est connecté en ce moment (liste complète, remplace la précédente). Envoyé à chaque connexion ou déconnexion d’un membre. Pas de `seq` : état éphémère, jamais rejoué.",
+  "x-sens": "serveur vers client",
+  "type": "object",
+  "required": [
+    "v",
+    "type",
+    "payload"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "v": {
+      "const": 1
+    },
+    "type": {
+      "const": "room.presence"
+    },
+    "payload": {
+      "type": "object",
+      "required": [
+        "code",
+        "presents"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "code": {
+          "$ref": "commun.json#/$defs/CodeSalle"
+        },
+        "presents": {
+          "$ref": "commun.json#/$defs/Presents"
+        }
+      }
+    }
+  }
+}

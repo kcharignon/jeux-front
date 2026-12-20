@@ -9,7 +9,9 @@ function salle(code: string): Salle {
     code,
     capacite: 8,
     expireLe: '2026-12-20T21:30:00+00:00',
-    joueurs: [{ pseudo: 'Léa', estHote: true, estMoi: true }],
+    seq: 1,
+    joueurs: [{ id: 'LEA2LEA2', pseudo: 'Léa', estHote: true, estMoi: true }],
+    partie: null,
   }
 }
 

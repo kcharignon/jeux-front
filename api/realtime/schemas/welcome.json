@@ -1,0 +1,52 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://soiree-jeux.kantin.eu/schemas/realtime/v1/welcome.json",
+  "title": "welcome",
+  "description": "Le ticket est accepté. Donne l’heure du serveur (pour régler un compte à rebours) et le rythme du battement de cœur.",
+  "x-sens": "serveur vers client",
+  "type": "object",
+  "required": [
+    "v",
+    "type",
+    "payload"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "v": {
+      "const": 1
+    },
+    "type": {
+      "const": "welcome"
+    },
+    "payload": {
+      "type": "object",
+      "required": [
+        "version",
+        "heureServeur",
+        "pingSecondes",
+        "silenceMaxSecondes"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "version": {
+          "const": 1
+        },
+        "heureServeur": {
+          "$ref": "commun.json#/$defs/Instant"
+        },
+        "pingSecondes": {
+          "description": "Le client envoie `ping` à ce rythme.",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 300
+        },
+        "silenceMaxSecondes": {
+          "description": "Sans aucun message du client pendant ce délai, le serveur ferme (code 4008).",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 600
+        }
+      }
+    }
+  }
+}

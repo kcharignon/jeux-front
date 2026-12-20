@@ -1,0 +1,12 @@
+{
+  "v": 1,
+  "type": "room.event",
+  "payload": {
+    "code": "K7M2QX",
+    "nom": "membre.renomme",
+    "donnees": {
+      "membreId": "W7ZN3C5B",
+      "pseudo": "Bruno"
+    }
+  }
+}

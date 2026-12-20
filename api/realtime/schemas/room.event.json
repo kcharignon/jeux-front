@@ -1,0 +1,169 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://soiree-jeux.kantin.eu/schemas/realtime/v1/room.event.json",
+  "title": "room.event",
+  "description": "Un changement de la salle. `seq` (enveloppe) est son numéro dans le journal de la salle : le client le garde pour reprendre.",
+  "x-sens": "serveur vers client",
+  "type": "object",
+  "required": [
+    "v",
+    "type",
+    "seq",
+    "payload"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "v": {
+      "const": 1
+    },
+    "type": {
+      "const": "room.event"
+    },
+    "seq": {
+      "$ref": "commun.json#/$defs/Seq"
+    },
+    "payload": {
+      "type": "object",
+      "required": [
+        "code",
+        "nom",
+        "donnees"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "code": {
+          "$ref": "commun.json#/$defs/CodeSalle"
+        },
+        "nom": {
+          "enum": [
+            "membre.arrive",
+            "membre.parti",
+            "membre.renomme",
+            "partie.lancee"
+          ]
+        },
+        "donnees": {
+          "type": "object"
+        }
+      },
+      "oneOf": [
+        {
+          "properties": {
+            "nom": {
+              "const": "membre.arrive"
+            },
+            "donnees": {
+              "type": "object",
+              "required": [
+                "membre"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "membre": {
+                  "type": "object",
+                  "required": [
+                    "id",
+                    "pseudo",
+                    "estHote"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "id": {
+                      "$ref": "commun.json#/$defs/MembreId"
+                    },
+                    "pseudo": {
+                      "$ref": "commun.json#/$defs/Pseudo"
+                    },
+                    "estHote": {
+                      "type": "boolean"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "properties": {
+            "nom": {
+              "const": "membre.parti"
+            },
+            "donnees": {
+              "type": "object",
+              "required": [
+                "membreId",
+                "nouvelHoteId"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "membreId": {
+                  "$ref": "commun.json#/$defs/MembreId"
+                },
+                "nouvelHoteId": {
+                  "description": "Le successeur si le partant était l’hôte, sinon null.",
+                  "oneOf": [
+                    {
+                      "$ref": "commun.json#/$defs/MembreId"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        },
+        {
+          "properties": {
+            "nom": {
+              "const": "membre.renomme"
+            },
+            "donnees": {
+              "type": "object",
+              "required": [
+                "membreId",
+                "pseudo"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "membreId": {
+                  "$ref": "commun.json#/$defs/MembreId"
+                },
+                "pseudo": {
+                  "$ref": "commun.json#/$defs/Pseudo"
+                }
+              }
+            }
+          }
+        },
+        {
+          "properties": {
+            "nom": {
+              "const": "partie.lancee"
+            },
+            "donnees": {
+              "type": "object",
+              "required": [
+                "jeu",
+                "partieId"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "jeu": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 60
+                },
+                "partieId": {
+                  "type": "string",
+                  "format": "uuid"
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

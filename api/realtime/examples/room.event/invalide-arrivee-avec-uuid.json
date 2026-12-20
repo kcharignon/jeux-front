@@ -1,0 +1,17 @@
+{
+  "v": 1,
+  "type": "room.event",
+  "seq": 4,
+  "payload": {
+    "code": "K7M2QX",
+    "nom": "membre.arrive",
+    "donnees": {
+      "membre": {
+        "id": "ZP9D4E6F",
+        "pseudo": "Chloe",
+        "estHote": false,
+        "joueurId": "018f0000-0000-7000-8000-000000000001"
+      }
+    }
+  }
+}

@@ -20,6 +20,12 @@ export function creerRouter(history: RouterHistory = createWebHistory()): Router
         name: 'salle',
         component: SalleView,
       },
+      // Ecran de jeu provisoire : la partie est lancee, le jeu lui-meme arrive avec le ticket suivant (JF-007).
+      {
+        path: '/salle/:code/jeu',
+        name: 'jeu',
+        component: () => import('../vues/JeuView.vue'),
+      },
       {
         path: '/pseudo',
         name: 'pseudo',

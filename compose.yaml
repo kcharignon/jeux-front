@@ -1,5 +1,5 @@
 # Environnement de developpement du front (ADR 0008). Tout passe par `make` : voir `make help`.
-# Le navigateur ne parle qu'a UNE origine (le serveur Vite) : /api et /ws sont relayes vers le back (BACK_URL).
+# Le navigateur ne parle qu'a UNE origine (le serveur Vite) : /api est relaye vers le back (BACK_URL), /ws vers son serveur temps reel (REALTIME_URL).
 
 x-front: &front
   build:
@@ -13,6 +13,7 @@ x-front: &front
   environment:
     FRONT_PORT: ${FRONT_PORT:-18173}
     BACK_URL: ${BACK_URL:-http://host.docker.internal:18080}
+    REALTIME_URL: ${REALTIME_URL:-http://host.docker.internal:18081}
     VITE_POLLING: ${VITE_POLLING:-1}
   # Pour joindre le back publie sur la machine (utile sous WSL / Linux, deja vrai avec Docker Desktop).
   extra_hosts:

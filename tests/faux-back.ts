@@ -16,17 +16,39 @@ export interface ReponseFausse {
 }
 
 interface MembreFaux {
+  /** L'uuid du joueur (secret : jamais dans une reponse destinee a un autre joueur). */
   id: string
+  /** L'identifiant PUBLIC du membre dans la salle (8 caracteres de l'alphabet des codes). */
+  publicId: string
   pseudo: string
 }
 
-interface SalleFausse {
+/** Un evenement du journal de la salle, tel que le temps reel le rejoue (protocole, `room.event`). */
+export type EvenementFaux =
+  | { nom: 'membre.arrive'; donnees: { membre: { id: string; pseudo: string; estHote: boolean } } }
+  | { nom: 'membre.parti'; donnees: { membreId: string; nouvelHoteId: string | null } }
+  | { nom: 'membre.renomme'; donnees: { membreId: string; pseudo: string } }
+  | { nom: 'partie.lancee'; donnees: { jeu: string; partieId: string } }
+
+export interface EvenementJournal {
+  readonly seq: number
+  readonly evenement: EvenementFaux
+}
+
+export interface SalleFausse {
   code: string
   expireLe: string
   membres: MembreFaux[]
+  /** Numero du dernier evenement du journal. */
+  seq: number
+  journal: EvenementJournal[]
+  partie: { jeu: string; id: string } | null
 }
 
 const CAPACITE = 8
+const ALPHABET_CODES = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'
+/** Le catalogue du faux back : un seul jeu, comme le vrai au depart. */
+const JEUX = [{ id: 'dessine-des-mots', nom: 'Dessine des mots', joueursMin: 2, joueursMax: 8 }]
 
 function sansAccentsNiCasse(texte: string): string {
   return texte.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()
@@ -50,8 +72,50 @@ export class FauxBack {
   coupureReseau = false
   /** Reponses imposees UNE SEULE FOIS a la prochaine requete « METHODE /chemin » correspondante, puis oubliees. */
   readonly reponsesUneFois: { cle: string; reponse: ReponseFausse }[] = []
+  /** Tickets de connexion temps reel emis et pas encore utilises : ticket -> uuid du joueur. */
+  readonly tickets = new Map<string, string>()
+  private readonly ecouteurs = new Set<(code: string, evenement: EvenementJournal) => void>()
   private compteur = 0
   private compteurSalles = 0
+  private compteurMembres = 0
+  private compteurTickets = 0
+
+  /** Ecoute les evenements de salle (le faux serveur temps reel s'y branche). Rend la fonction qui arrete d'ecouter. */
+  surEvenement(ecouteur: (code: string, evenement: EvenementJournal) => void): () => void {
+    this.ecouteurs.add(ecouteur)
+    return () => this.ecouteurs.delete(ecouteur)
+  }
+
+  /** Un ticket n'est valable qu'une fois : rend le joueur auquel il appartient, ou `null` (inconnu, deja utilise). */
+  consommerTicket(ticket: string): string | null {
+    const id = this.tickets.get(ticket) ?? null
+    this.tickets.delete(ticket)
+    return id !== null && this.joueurs.has(id) ? id : null
+  }
+
+  /** L'identifiant public d'un membre d'une salle (deterministe : « MEMB » + 4 caracteres tires du compteur). */
+  private creerIdPublic(): string {
+    this.compteurMembres += 1
+    let n = this.compteurMembres
+    let fin = ''
+    for (let k = 0; k < 4; k++) {
+      fin = ALPHABET_CODES.charAt(n % ALPHABET_CODES.length) + fin
+      n = Math.floor(n / ALPHABET_CODES.length)
+    }
+    return `MEMB${fin}`
+  }
+
+  private membre(id: string, pseudo: string): MembreFaux {
+    return { id, publicId: this.creerIdPublic(), pseudo }
+  }
+
+  /** Ajoute un evenement au journal de la salle (seq + 1) et le diffuse a ceux qui ecoutent. */
+  private journaliser(salle: SalleFausse, evenement: EvenementFaux): void {
+    salle.seq += 1
+    const entree: EvenementJournal = { seq: salle.seq, evenement }
+    salle.journal.push(entree)
+    for (const ecouteur of this.ecouteurs) ecouteur(salle.code, entree)
+  }
 
   /** Uuid factice (jamais un vrai identifiant de joueur). */
   creerUuidFactice(): string {
@@ -68,15 +132,48 @@ export class FauxBack {
 
   /** Le back ne reconnait plus ce joueur (expire). */
   oublier(id: string): void {
+    this.retirer(id)
     this.joueurs.delete(id)
-    for (const salle of this.salles.values())
-      salle.membres = salle.membres.filter((m) => m.id !== id)
   }
 
   /** Remplit une salle d'amis factices (pour tester « pleine » ou « pseudo pris »). */
   ajouterSalle(code: string, pseudos: string[]): void {
-    const membres = pseudos.map((pseudo) => ({ id: this.ajouterJoueur(pseudo), pseudo }))
-    this.salles.set(code, { code, expireLe: this.expiration(), membres })
+    const salle: SalleFausse = {
+      code,
+      expireLe: this.expiration(),
+      membres: [],
+      seq: 0,
+      journal: [],
+      partie: null,
+    }
+    this.salles.set(code, salle)
+    for (const pseudo of pseudos) this.faireArriver(salle, this.ajouterJoueur(pseudo), pseudo)
+  }
+
+  /** Un membre entre dans la salle : il prend sa place a la fin, et le journal le dit. */
+  private faireArriver(salle: SalleFausse, id: string, pseudo: string): void {
+    const membre = this.membre(id, pseudo)
+    salle.membres.push(membre)
+    this.journaliser(salle, {
+      nom: 'membre.arrive',
+      donnees: { membre: { id: membre.publicId, pseudo, estHote: salle.membres.length === 1 } },
+    })
+  }
+
+  /** Un nouveau joueur entre dans cette salle, par la porte de derriere (comme un autre navigateur qui aurait rejoint). Rend son uuid. */
+  ajouterMembre(code: string, pseudo: string): string {
+    const salle = this.salles.get(code)
+    if (!salle) throw new Error(`salle inconnue : ${code}`)
+    const id = this.ajouterJoueur(pseudo)
+    this.faireArriver(salle, id, pseudo)
+    return id
+  }
+
+  /** Le membre de ce joueur dans sa salle (identifiant public compris), s'il est dans une salle. */
+  membreDe(id: string): { salle: SalleFausse; membre: MembreFaux } | null {
+    const salle = this.salleDe(id)
+    const membre = salle?.membres.find((m) => m.id === id)
+    return salle && membre ? { salle, membre } : null
   }
 
   salleDe(id: string): SalleFausse | null {
@@ -89,24 +186,45 @@ export class FauxBack {
     return '2026-12-20T21:30:00+00:00'
   }
 
+  /** La salle telle que ce joueur la lit (REST et instantane du temps reel : meme forme). */
+  vuePour(salle: SalleFausse, pourId: string): Salle {
+    return this.vue(salle, pourId)
+  }
+
   private vue(salle: SalleFausse, pourId: string): Salle {
     return {
       code: salle.code,
       capacite: CAPACITE,
       expireLe: salle.expireLe,
+      seq: salle.seq,
       joueurs: salle.membres.map((membre, index) => ({
+        id: membre.publicId,
         pseudo: membre.pseudo,
         estHote: index === 0,
         estMoi: membre.id === pourId,
       })),
+      partie: salle.partie,
     }
   }
 
+  /** Le membre quitte sa salle. Le journal dit qui est le nouvel hote (le premier arrive), sauf si la salle se vide. */
   private retirer(id: string): void {
     const salle = this.salleDe(id)
-    if (!salle) return
+    const partant = salle?.membres.find((m) => m.id === id)
+    if (!salle || !partant) return
+    const etaitHote = salle.membres[0] === partant
     salle.membres = salle.membres.filter((m) => m.id !== id)
-    if (salle.membres.length === 0) this.salles.delete(salle.code)
+    if (salle.membres.length === 0) {
+      this.salles.delete(salle.code)
+      return
+    }
+    this.journaliser(salle, {
+      nom: 'membre.parti',
+      donnees: {
+        membreId: partant.publicId,
+        nouvelHoteId: etaitHote ? (salle.membres[0] as MembreFaux).publicId : null,
+      },
+    })
   }
 
   traiter(requete: RequeteFausse): ReponseFausse {
@@ -161,8 +279,52 @@ export class FauxBack {
       }
       this.joueurs.set(id, pseudo)
       const moi = salle?.membres.find((m) => m.id === id)
-      if (moi) moi.pseudo = pseudo
+      if (salle && moi && moi.pseudo !== pseudo) {
+        moi.pseudo = pseudo
+        this.journaliser(salle, {
+          nom: 'membre.renomme',
+          donnees: { membreId: moi.publicId, pseudo },
+        })
+      }
       return { statut: 200, corps: { pseudo, salleCourante: salle ? this.vue(salle, id) : null } }
+    }
+
+    // Ticket de connexion temps reel : secret, a usage unique (consomme par le faux serveur temps reel).
+    if (requete.methode === 'POST' && requete.chemin === '/api/v1/realtime/tickets') {
+      this.compteurTickets += 1
+      const ticket = `tk${String(this.compteurTickets).padStart(6, '0')}`.padEnd(43, 'A')
+      this.tickets.set(ticket, id)
+      return { statut: 201, corps: { ticket, expireDans: 30 } }
+    }
+
+    if (requete.methode === 'GET' && requete.chemin === '/api/v1/jeux') {
+      return { statut: 200, corps: { member: JEUX, totalItems: JEUX.length } }
+    }
+
+    const lancement = /^\/api\/v1\/salles\/([^/]+)\/parties$/.exec(requete.chemin)
+    if (requete.methode === 'POST' && lancement) {
+      const code = (lancement[1] ?? '').toUpperCase()
+      const salle = this.salles.get(code)
+      if (!salle || !/^[A-HJKMNP-Z2-9]{6}$/.test(code)) return erreur(404, 'SALLE_INTROUVABLE')
+      if (!salle.membres.some((m) => m.id === id)) return erreur(403, 'PAS_DANS_LA_SALLE')
+      if (salle.membres[0]?.id !== id) return erreur(403, 'PAS_HOTE')
+      const corps = requete.corps as { jeu?: unknown } | null
+      if (typeof corps?.jeu !== 'string') return erreur(400, 'REQUETE_INVALIDE')
+      const jeu = JEUX.find((j) => j.id === corps.jeu)
+      if (!jeu) return erreur(404, 'JEU_INCONNU')
+      if (salle.partie !== null) return erreur(409, 'PARTIE_EN_COURS')
+      if (salle.membres.length < jeu.joueursMin || salle.membres.length > jeu.joueursMax)
+        return erreur(422, 'NOMBRE_DE_JOUEURS_INVALIDE')
+      salle.partie = { jeu: jeu.id, id: this.creerUuidFactice() }
+      this.journaliser(salle, {
+        nom: 'partie.lancee',
+        donnees: { jeu: jeu.id, partieId: salle.partie.id },
+      })
+      return {
+        statut: 201,
+        corps: this.vue(salle, id),
+        entetes: { Location: `/api/v1/salles/${code}` },
+      }
     }
 
     if (requete.methode === 'POST' && requete.chemin === '/api/v1/salles') {
@@ -171,8 +333,16 @@ export class FauxBack {
       const code = this.codesAVenir.shift() ?? `ZZ${String(this.compteurSalles).padStart(4, '2')}`
       const corps = requete.corps as { pseudo?: unknown } | null
       const pseudo = typeof corps?.pseudo === 'string' ? corps.pseudo.trim() : pseudoDuJoueur
-      const salle: SalleFausse = { code, expireLe: this.expiration(), membres: [{ id, pseudo }] }
+      const salle: SalleFausse = {
+        code,
+        expireLe: this.expiration(),
+        membres: [],
+        seq: 0,
+        journal: [],
+        partie: null,
+      }
       this.salles.set(code, salle)
+      this.faireArriver(salle, id, pseudo)
       return {
         statut: 201,
         corps: this.vue(salle, id),
@@ -209,7 +379,7 @@ export class FauxBack {
           return erreur(409, 'PSEUDO_DEJA_PRIS')
         }
         this.retirer(id)
-        salle.membres.push({ id, pseudo })
+        this.faireArriver(salle, id, pseudo)
         return { statut: 200, corps: this.vue(salle, id) }
       }
     }

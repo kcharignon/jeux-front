@@ -1,0 +1,10 @@
+{
+  "v": 1,
+  "type": "room.presence",
+  "payload": {
+    "code": "K7M2QX",
+    "presents": [
+      "r4tq8m2k"
+    ]
+  }
+}

@@ -1,0 +1,9 @@
+{
+  "v": 1,
+  "type": "room.join",
+  "id": "c1",
+  "payload": {
+    "code": "K7M2QX",
+    "seq": "3"
+  }
+}

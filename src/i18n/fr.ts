@@ -53,6 +53,17 @@ export const fr = {
     aRenomme: '{ancien} s’appelle maintenant {nouveau}.',
     rejoindreCode: 'Rejoindre la salle {code}',
     lectureEnPanne: 'On n’arrive plus à mettre la liste à jour.',
+    reconnexion: 'On te reconnecte…',
+    enLigne: 'En ligne',
+    horsLigne: 'Hors ligne',
+    tropDOnglets: 'Tu as trop d’onglets ouverts. Ferme les autres, puis réessaie.',
+    pageAncienne: 'Cette page est trop ancienne pour suivre la salle en direct.',
+    recharger: 'Recharger la page',
+  },
+  jeu: {
+    titre: 'La partie commence',
+    corps: 'Le jeu arrive bientôt ici.',
+    retour: 'Retour à la salle',
   },
   ailleurs: {
     titre: 'Tu es déjà dans une salle',
@@ -205,6 +216,41 @@ export const fr = {
       passe: 'Quelqu’un a déjà ce pseudo dans cette salle.',
       sauf: 'Le lien d’invitation marche toujours.',
       faire: 'Choisis un autre pseudo pour entrer.',
+    },
+    PAS_HOTE: {
+      passe: 'Seul l’hôte peut faire ça.',
+      sauf: 'Ta place dans la salle ne change pas.',
+      faire: 'Demande à l’hôte de le faire.',
+    },
+    PARTIE_EN_COURS: {
+      passe: 'Une partie est déjà en cours.',
+      sauf: 'Rien n’a changé.',
+      faire: 'Attends la fin de la partie.',
+    },
+    PARTIE_INTROUVABLE: {
+      passe: 'Cette partie n’existe plus.',
+      sauf: 'Tu n’as rien perdu.',
+      faire: 'Reviens à la salle.',
+    },
+    JEU_INCONNU: {
+      passe: 'Ce jeu n’existe pas.',
+      sauf: 'Rien n’a changé.',
+      faire: 'Choisis un autre jeu.',
+    },
+    NOMBRE_DE_JOUEURS_INVALIDE: {
+      passe: 'Il n’y a pas le bon nombre de joueurs.',
+      sauf: 'La salle ne change pas.',
+      faire: 'Invite des amis, ou choisis un autre jeu.',
+    },
+    ACTION_ILLEGALE: {
+      passe: 'Cette action n’est pas permise maintenant.',
+      sauf: 'Rien n’a changé.',
+      faire: 'Regarde l’écran, puis réessaie.',
+    },
+    PARTIE_TERMINEE: {
+      passe: 'La partie est terminée.',
+      sauf: 'Tu n’as rien perdu.',
+      faire: 'Reviens à la salle pour en lancer une autre.',
     },
     TROP_DE_REQUETES: {
       passe: 'Beaucoup de monde arrive en même temps.',

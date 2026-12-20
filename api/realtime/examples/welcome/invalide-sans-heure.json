@@ -1,0 +1,9 @@
+{
+  "v": 1,
+  "type": "welcome",
+  "payload": {
+    "version": 1,
+    "pingSecondes": 25,
+    "silenceMaxSecondes": 60
+  }
+}

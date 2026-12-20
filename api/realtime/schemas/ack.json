@@ -1,0 +1,35 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://soiree-jeux.kantin.eu/schemas/realtime/v1/ack.json",
+  "title": "ack",
+  "description": "Une intention est traitée (même `id`). Pour `room.join`, il suit le `room.snapshot` ou les `room.event` manquants et porte le `seq` courant.",
+  "x-sens": "serveur vers client",
+  "type": "object",
+  "required": [
+    "v",
+    "type",
+    "id",
+    "payload"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "v": {
+      "const": 1
+    },
+    "type": {
+      "const": "ack"
+    },
+    "id": {
+      "$ref": "commun.json#/$defs/IdIntention"
+    },
+    "payload": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "seq": {
+          "$ref": "commun.json#/$defs/Seq"
+        }
+      }
+    }
+  }
+}

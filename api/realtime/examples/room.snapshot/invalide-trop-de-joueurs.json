@@ -1,0 +1,70 @@
+{
+  "v": 1,
+  "type": "room.snapshot",
+  "payload": {
+    "salle": {
+      "code": "K7M2QX",
+      "capacite": 8,
+      "expireLe": "2026-12-20T20:00:00+00:00",
+      "seq": 3,
+      "joueurs": [
+        {
+          "id": "ABCDEFGA",
+          "pseudo": "J0",
+          "estHote": true,
+          "estMoi": false
+        },
+        {
+          "id": "ABCDEFGB",
+          "pseudo": "J1",
+          "estHote": false,
+          "estMoi": false
+        },
+        {
+          "id": "ABCDEFGC",
+          "pseudo": "J2",
+          "estHote": false,
+          "estMoi": false
+        },
+        {
+          "id": "ABCDEFGD",
+          "pseudo": "J3",
+          "estHote": false,
+          "estMoi": false
+        },
+        {
+          "id": "ABCDEFGE",
+          "pseudo": "J4",
+          "estHote": false,
+          "estMoi": false
+        },
+        {
+          "id": "ABCDEFGF",
+          "pseudo": "J5",
+          "estHote": false,
+          "estMoi": false
+        },
+        {
+          "id": "ABCDEFGG",
+          "pseudo": "J6",
+          "estHote": false,
+          "estMoi": false
+        },
+        {
+          "id": "ABCDEFGH",
+          "pseudo": "J7",
+          "estHote": false,
+          "estMoi": false
+        },
+        {
+          "id": "ABCDEFGJ",
+          "pseudo": "J8",
+          "estHote": false,
+          "estMoi": false
+        }
+      ],
+      "partie": null
+    },
+    "presents": []
+  }
+}

@@ -1,0 +1,41 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://soiree-jeux.kantin.eu/schemas/realtime/v1/room.join.json",
+  "title": "room.join",
+  "description": "Suivre une salle dont on est membre (créée ou rejointe en REST). `seq` : le dernier événement connu (le `seq` de la lecture REST, ou du dernier événement reçu) ; absent = pas d’état local.",
+  "x-sens": "client vers serveur",
+  "type": "object",
+  "required": [
+    "v",
+    "type",
+    "id",
+    "payload"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "v": {
+      "const": 1
+    },
+    "type": {
+      "const": "room.join"
+    },
+    "id": {
+      "$ref": "commun.json#/$defs/IdIntention"
+    },
+    "payload": {
+      "type": "object",
+      "required": [
+        "code"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "code": {
+          "$ref": "commun.json#/$defs/CodeSalle"
+        },
+        "seq": {
+          "$ref": "commun.json#/$defs/Seq"
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,34 @@
+{
+  "v": 1,
+  "type": "room.snapshot",
+  "payload": {
+    "salle": {
+      "code": "K7M2QX",
+      "capacite": 8,
+      "expireLe": "2026-12-20T20:00:00+00:00",
+      "seq": 3,
+      "joueurs": [
+        {
+          "id": "R4TQ8M2K",
+          "pseudo": "Lea",
+          "estHote": true,
+          "estMoi": false
+        },
+        {
+          "id": "W7ZN3C5B",
+          "pseudo": "Bruno",
+          "estHote": false,
+          "estMoi": true
+        }
+      ],
+      "partie": {
+        "jeu": "dessine-des-mots",
+        "id": "018f0000-0000-7000-8000-000000000009"
+      }
+    },
+    "presents": [
+      "R4TQ8M2K",
+      "W7ZN3C5B"
+    ]
+  }
+}

@@ -1,0 +1,38 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://soiree-jeux.kantin.eu/schemas/realtime/v1/room.snapshot.json",
+  "title": "room.snapshot",
+  "description": "La salle entière pour CE joueur : remplace tout état local de cette salle.",
+  "x-sens": "serveur vers client",
+  "type": "object",
+  "required": [
+    "v",
+    "type",
+    "payload"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "v": {
+      "const": 1
+    },
+    "type": {
+      "const": "room.snapshot"
+    },
+    "payload": {
+      "type": "object",
+      "required": [
+        "salle",
+        "presents"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "salle": {
+          "$ref": "commun.json#/$defs/Salle"
+        },
+        "presents": {
+          "$ref": "commun.json#/$defs/Presents"
+        }
+      }
+    }
+  }
+}

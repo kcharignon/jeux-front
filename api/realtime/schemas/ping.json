@@ -1,0 +1,31 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://soiree-jeux.kantin.eu/schemas/realtime/v1/ping.json",
+  "title": "ping",
+  "description": "Le client vérifie que la ligne vit. Réponse : `pong` (même `id`).",
+  "x-sens": "client vers serveur",
+  "type": "object",
+  "required": [
+    "v",
+    "type",
+    "id",
+    "payload"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "v": {
+      "const": 1
+    },
+    "type": {
+      "const": "ping"
+    },
+    "id": {
+      "$ref": "commun.json#/$defs/IdIntention"
+    },
+    "payload": {
+      "type": "object",
+      "additionalProperties": false,
+      "maxProperties": 0
+    }
+  }
+}

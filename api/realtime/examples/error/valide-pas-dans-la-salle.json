@@ -1,0 +1,8 @@
+{
+  "v": 1,
+  "type": "error",
+  "id": "c1",
+  "payload": {
+    "code": "PAS_DANS_LA_SALLE"
+  }
+}

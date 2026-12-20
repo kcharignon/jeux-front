@@ -1,0 +1,10 @@
+{
+  "v": 1,
+  "type": "room.event",
+  "seq": 7,
+  "payload": {
+    "code": "K7M2QX",
+    "nom": "membre.invite",
+    "donnees": {}
+  }
+}
