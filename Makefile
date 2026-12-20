@@ -17,7 +17,7 @@ E2E     := $(COMPOSE) --profile outils run --rm --no-deps $(if $(CI),-T,) e2e
 # Valeurs par defaut de .env (une variable deja definie dans l'environnement ou en ligne de commande l'emporte, comme pour compose).
 FRONT_PORT ?= $(shell sed -n 's/^FRONT_PORT=//p' .env)
 
-.PHONY: help build install start start-mock stop restart sh logs ps lint format typecheck test check quality audit e2e e2e-visual e2e-reel api-update api-verify
+.PHONY: help build install start start-mock stop restart sh logs ps lint format typecheck test check quality audit e2e e2e-visual e2e-reel api-update api-verify dessin-vecteurs
 
 help: ## Liste les commandes
 	@grep -hE '^[a-zA-Z_-]+:.*## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*## "}; {printf "  \033[36m%-14s\033[0m %s\n", $$1, $$2}'
@@ -96,3 +96,6 @@ api-update: ## Fige le contrat du back : make api-update ref=<sha du commit du b
 
 api-verify: ## Echoue si les types generes ne correspondent pas au contrat fige
 	$(FRONT) npm run api:verifier
+
+dessin-vecteurs: ## Regenere docs/dessin-vecteurs.json (apres un changement VOULU de la rasterisation, docs/dessin.md)
+	$(FRONT) env REGENERER_VECTEURS=1 npx vitest run src/fonctionnalites/dessin/vecteurs.test.ts

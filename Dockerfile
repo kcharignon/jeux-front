@@ -28,7 +28,7 @@ COPY package.json package-lock.json /tmp/playwright/
 RUN set -eux; \
     cd /tmp/playwright; \
     npm ci --ignore-scripts --no-audit; \
-    PLAYWRIGHT_BROWSERS_PATH=/ms-playwright npx playwright install --with-deps chromium webkit; \
+    PLAYWRIGHT_BROWSERS_PATH=/ms-playwright npx playwright install --with-deps chromium webkit firefox; \
     chmod -R a+rX /ms-playwright; \
     # Polices avec gras et italique : sans elles, system-ui retombe sur une police sans gras et les captures mentent.
     apt-get update; \

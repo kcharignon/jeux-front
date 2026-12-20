@@ -22,7 +22,7 @@
     "typecheck": "vue-tsc --build",
     "test": "vitest run --coverage",
     "test:watch": "vitest",
-    "e2e": "playwright test --project=telephone --project=webkit --project=bureau",
+    "e2e": "playwright test --project=telephone --project=webkit --project=firefox --project=bureau",
     "e2e:captures": "playwright test --project=captures",
     "e2e:reel": "playwright test --project=reel",
     "check": "run-s api:verifier lint typecheck test",
