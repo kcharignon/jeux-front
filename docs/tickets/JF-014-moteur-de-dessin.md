@@ -42,7 +42,7 @@ La feuille reste **claire dans les deux thèmes** (c'est du papier) : le thème 
 ## Preuves
 
 - Unitaires (`src/fonctionnalites/dessin/*.test.ts`) : pinceau (quatre épaisseurs, quatre coins, hors grille), **équivalence** du tracé de segment avec la pose du pinceau sur chaque case (1 400 segments au hasard, bords compris), formes (dessins attendus écrits à la main : quatre orientations du triangle, contour, hors grille, glissement nul, toute la grille), remplissage (feuille entière, zone fermée, diagonale, serpentin, couleur exacte, même couleur), trait par morceaux (même grille quel que soit le découpage), annuler (jusqu'au vide, remplissage, copies de reprise, loin dans l'historique), SHA-256 contre `node:crypto` (toutes les longueurs autour des blocs de 64 octets), palette.
-- **400 actions en moins de 100 ms** : test unitaire (dessin réaliste, couverture activée) et test de bout en bout dans les trois moteurs : environ 11 ms (Chromium), 8 ms (WebKit), 18 ms (Firefox) pour 555 actions.
+- **400 actions en moins de 100 ms** : vérifié sans couverture, dans les trois moteurs, par `e2e/dessin.spec.ts` : environ 11 ms (Chromium), 8 ms (WebKit), 18 ms (Firefox) pour 555 actions. Le test unitaire n'est qu'un garde-fou large (moins de 500 ms avec la couverture, qui multiplie la durée par 3 à 5 : un seuil de 100 ms y serait capricieux).
 - **Mêmes empreintes dans Chromium, WebKit et Firefox** pour les 25 vecteurs (`e2e/dessin.spec.ts`), et un vrai `ImageData` posé sur un canevas puis relu pixel pour pixel.
 - `make quality` vert, seuils de couverture non baissés.
 
