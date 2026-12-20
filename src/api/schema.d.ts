@@ -191,9 +191,10 @@ export interface components {
         PseudoFacultatifCorps: {
             /**
              * @description Pseudo propre a la salle, memes regles que `CreerJoueurCorps.pseudo`. Absent : le pseudo du joueur. Ignore si le joueur est deja membre de la salle.
+             * @default null
              * @example Lea2
              */
-            pseudo?: string;
+            pseudo: string | null;
         };
         JoueurCree: {
             /**
@@ -230,7 +231,7 @@ export interface components {
         CodeErreur: "REQUETE_INVALIDE" | "PSEUDO_INVALIDE" | "NON_AUTHENTIFIE" | "PAS_DANS_LA_SALLE" | "SALLE_INTROUVABLE" | "SALLE_PLEINE" | "PSEUDO_DEJA_PRIS" | "TROP_DE_REQUETES" | "ERREUR_INTERNE";
     };
     responses: {
-        /** @description JSON illisible, ou corps de type inattendu : `REQUETE_INVALIDE`. Un corps absent est valide quand il est facultatif. */
+        /** @description JSON illisible, corps de type inattendu ou champ obligatoire absent : `REQUETE_INVALIDE`. Un corps absent est valide quand il est facultatif. */
         RequeteInvalide: {
             headers: {
                 [name: string]: unknown;
@@ -305,7 +306,7 @@ export interface components {
                 "application/json": components["schemas"]["Erreur"];
             };
         };
-        /** @description Pseudo refuse : `PSEUDO_INVALIDE` (absent quand il est obligatoire, trop court, trop long, caractere de controle ou de formatage Unicode). */
+        /** @description Pseudo refuse : `PSEUDO_INVALIDE` (trop court, trop long, caractere de controle ou de formatage Unicode). */
         PseudoInvalide: {
             headers: {
                 [name: string]: unknown;

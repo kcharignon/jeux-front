@@ -383,7 +383,7 @@
         },
         "responses": {
             "RequeteInvalide": {
-                "description": "JSON illisible, ou corps de type inattendu : `REQUETE_INVALIDE`. Un corps absent est valide quand il est facultatif.",
+                "description": "JSON illisible, corps de type inattendu ou champ obligatoire absent : `REQUETE_INVALIDE`. Un corps absent est valide quand il est facultatif.",
                 "content": {
                     "application/json": {
                         "schema": {
@@ -461,7 +461,7 @@
                 }
             },
             "PseudoInvalide": {
-                "description": "Pseudo refuse : `PSEUDO_INVALIDE` (absent quand il est obligatoire, trop court, trop long, caractere de controle ou de formatage Unicode).",
+                "description": "Pseudo refuse : `PSEUDO_INVALIDE` (trop court, trop long, caractere de controle ou de formatage Unicode).",
                 "content": {
                     "application/json": {
                         "schema": {
@@ -574,7 +574,9 @@
                         "type": "string",
                         "maxLength": 20,
                         "minLength": 2,
-                        "example": "Lea2"
+                        "example": "Lea2",
+                        "nullable": true,
+                        "default": null
                     }
                 },
                 "type": "object"

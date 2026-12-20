@@ -7,7 +7,9 @@ import UiBouton from '../composants/UiBouton.vue'
 import UiChamp from '../composants/UiChamp.vue'
 import UiEtiquette from '../composants/UiEtiquette.vue'
 import UiMessage from '../composants/UiMessage.vue'
+import { ErreurApi } from '../api/erreurs'
 import { t } from '../i18n'
+import { texteErreur } from '../i18n/erreurs'
 
 // Catalogue public (ADR 0001 point 8) : montre chaque jeton, composant et illustration, en clair ET en sombre.
 const JETONS = [
@@ -36,6 +38,7 @@ const PIECES: NomIllustration[] = [
 const PLANCHES = ['clair', 'sombre'] as const
 
 const pseudo = ref('')
+const exempleErreur = texteErreur(new ErreurApi('SALLE_PLEINE', 409))
 </script>
 
 <template>
@@ -87,11 +90,11 @@ const pseudo = ref('')
 
     <section class="flex flex-col gap-3" aria-labelledby="design-messages">
       <h2 id="design-messages" class="text-xl font-bold">{{ t('design.messages') }}</h2>
+      <UiMessage role="status" v-bind="exempleErreur" />
       <UiMessage
         role="status"
-        :passe="t('erreurs.exemple.passe')"
-        :sauf="t('erreurs.exemple.sauf')"
-        :faire="t('erreurs.exemple.faire')"
+        ton="info"
+        v-bind="texteErreur(new ErreurApi('NON_AUTHENTIFIE', 401))"
       />
       <p class="flex gap-2">
         <UiEtiquette>{{ t('design.etiquette.hote') }}</UiEtiquette>

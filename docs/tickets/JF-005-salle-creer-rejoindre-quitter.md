@@ -39,7 +39,7 @@ Champs lus : `Salle.code`, `capacite`, `expireLe` (heure de fermeture affichée)
 
 ## À faire
 
-1. **Routes** : `/` (accueil, protégée), `/salle/:code` (protégée ; anonyme → `/pseudo?retour=/salle/<CODE>` par la garde de JF-004). Le code est **mis en majuscules** (`/salle/k7m2qx` → remplacé par `/salle/K7M2QX`) ; un code qui n'a pas la forme du contrat (6 caractères de l'alphabet `ABCDEFGHJKMNPQRSTUVWXYZ23456789`, constante dans `src/features/room/code.ts` avec un test qui la compare à la description du contrat) mène au panneau `SALLE_INTROUVABLE` **sans appel**. Brancher la règle « `salleCourante` → `/salle/<code>` » de la garde.
+1. **Routes** : `/` (accueil, protégée), `/salle/:code` (protégée ; anonyme → `/pseudo?retour=/salle/<CODE>` par la garde de JF-004). Le code est **mis en majuscules** (`/salle/k7m2qx` → remplacé par `/salle/K7M2QX`) ; un code qui n'a pas la forme du contrat (6 caractères de l'alphabet `ABCDEFGHJKMNPQRSTUVWXYZ23456789`, constante dans `src/fonctionnalites/salle/code.ts` avec un test qui la compare à la description du contrat) mène au panneau `SALLE_INTROUVABLE` **sans appel**. Brancher la règle « `salleCourante` → `/salle/<code>` » de la garde.
 2. **Accueil** (`HomeView.vue`) : bouton principal **Créer une salle** ; en dessous un champ **Code de la salle** (`autocapitalize="characters"`, `autocorrect="off"`, `spellcheck="false"`, `maxlength` 6, police ≥ 16 px, espaces et tirets ignorés, majuscules) et **Rejoindre** (envoie vers `/salle/<code>` : une seule porte d'entrée). Un seul bouton principal.
 3. **Arrivée dans une salle** (`RoomEntry`, fonction **pure** `resolveArrival(me, code)` testée à part) :
    1. `GET /moi` frais (cache plus vieux que 5 s → relu) ;

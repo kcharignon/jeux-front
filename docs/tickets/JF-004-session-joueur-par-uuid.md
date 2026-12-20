@@ -111,3 +111,30 @@ errors.<CODE>          { happened, safe, action }  (11 entrées : voir principes
 - Renommer un joueur : **refusé par le back** (le pseudo du joueur ne change pas). Pas de « Changer de pseudo » après coup (décision par défaut du 2026-12-20) ; un pseudo pris se corrige **dans une salle** (JF-005).
 - Retrouver sa place depuis un autre navigateur ou appareil.
 - Présence, déconnexion des autres joueurs, WebSocket : JF-006.
+
+## Mise en œuvre (2026-12-20, branche `feat/jf-004-session-uuid`)
+
+Le ticket est fait. Les noms de ce document sont ceux du cadrage (en anglais) ; le code suit la règle « français sans accent, sauf termes techniques » :
+
+| Cadrage | Code |
+|---|---|
+| `src/features/session/storage.ts` | `src/fonctionnalites/session/stockage.ts` (`lireIdJoueur`, `adopterIdJoueur`, `effacerIdJoueur`, `lireDernierPseudo`, `ecrireDernierPseudo`) |
+| middleware `src/api/auth.ts` | `src/api/auth.ts` (`creerMiddlewareAuth`) |
+| store `session` | `src/fonctionnalites/session/session.ts` (`useSessionStore`, `oublierJoueur`) |
+| `queries.ts` | `src/fonctionnalites/session/requetes.ts` (`useMoiRequete`, `useCreerJoueurMutation`) |
+| `guard.ts` / `decideRoute` | `src/router/garde.ts` (`decideRoute`, `installerGarde`, `rejouerGarde`) |
+| `returnPath.ts` | `src/fonctionnalites/session/cheminRetour.ts` |
+| `PseudoView` + `PseudoForm` | `src/vues/PseudoView.vue` + `src/composants/PseudoFormulaire.vue` |
+| `errorText` | `src/i18n/erreurs.ts` (`texteErreur`) |
+| accueil provisoire | `src/vues/AccueilView.vue` |
+
+Ajouts : `src/fonctionnalites/session/installer.ts` (branche middleware, garde, écouteur `storage`), `demarrage.ts` (premier `GET /moi`), `src/api/queryClient.ts`, `PanneauErreur.vue`, `EcranDemarrage.vue`, `NonTrouveView.vue`, faux back en mémoire `tests/faux-back.ts` (partagé avec `e2e/faux-back.ts`).
+
+Décisions prises à la mise en œuvre :
+
+- **Un seul bouton principal par écran** : sur une erreur, le bouton « Réessayer » du panneau est secondaire et le décor disparaît, pour que le message et « Continuer » restent visibles sans défiler à 360 × 640.
+- **Verrou de double toucher** posé dans `PseudoView` (le bouton désactivé ne suffit pas : deux événements peuvent arriver dans le même instant).
+- **Autre onglet qui change de joueur** : `resetQueries()` puis garde rejouée (les écrans montrent le nouveau joueur).
+- Pas de « Changer de pseudo » (décision par défaut du 2026-12-20, ci-dessus).
+
+Preuves : tests unitaires (stockage, chemin de retour, pseudo, garde sans boucle, erreurs), composants avec routeur, stores et cache réels (`parcours.test.ts`, 30 cas : double toucher, `401` simultanés traités une fois, `429` / `5xx` / coupure qui gardent l'uuid, `storage`, création concurrente, XSS, uuid absent de la page, de l'adresse, de la console et du cache), bout en bout (`e2e/session.spec.ts` : rafraîchissement, uuid inconnu, stockage, axe à 360 px, deux onglets, WebKit). Captures lues : `captures/pseudo-*.png`, `captures/accueil-*.png`.

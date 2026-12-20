@@ -1,5 +1,6 @@
 import { creerClient, type ClientApi } from '../src/api/client'
 import type { CodeErreur } from '../src/api/types'
+import type { FauxBack } from './faux-back'
 
 // Faux serveur pour les tests de composant (ADR 0007) : chaque route est declaree, un appel NON PREVU fait echouer le test.
 export type Gestionnaire = (requete: Request) => Response | Promise<Response>
@@ -52,5 +53,35 @@ export function creerStubApi(routes: Routes): StubApi {
     return gestionnaire(requete)
   }
 
+  return { client: creerClient({ fetch: faux }), appels, autorisations }
+}
+
+/** Un client branche sur un faux back complet (tests/faux-back.ts) : memes appels, memes en-tetes, rien d'imprevu accepte. */
+export function creerStubFauxBack(back: FauxBack): StubApi {
+  const appels: string[] = []
+  const autorisations: (string | null)[] = []
+  const faux: typeof fetch = async (entree, init) => {
+    const requete = entree instanceof Request ? entree : new Request(entree, init)
+    const chemin = new URL(requete.url).pathname
+    appels.push(`${requete.method} ${chemin}`)
+    autorisations.push(requete.headers.get('Authorization'))
+    const texte = await requete.text()
+    let corps: unknown = null
+    try {
+      corps = texte === '' ? null : JSON.parse(texte)
+    } catch {
+      corps = null
+    }
+    const reponse = back.traiter({
+      methode: requete.method,
+      chemin,
+      authorization: requete.headers.get('Authorization'),
+      corps,
+    })
+    return new Response(reponse.statut === 204 ? null : JSON.stringify(reponse.corps), {
+      status: reponse.statut,
+      headers: { 'Content-Type': 'application/json', ...reponse.entetes },
+    })
+  }
   return { client: creerClient({ fetch: faux }), appels, autorisations }
 }

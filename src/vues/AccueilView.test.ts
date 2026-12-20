@@ -1,22 +1,27 @@
-import { mount } from '@vue/test-utils'
-import { createMemoryHistory } from 'vue-router'
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it } from 'vitest'
 
-import App from '../App.vue'
-import { creerRouter } from '../router'
+import { FauxBack } from '../../tests/faux-back'
+import { monterApplication, type ApplicationMontee } from '../../tests/monter-application'
+import { creerStubFauxBack } from '../../tests/stub-api'
+import { CLE_JOUEUR } from '../fonctionnalites/session/stockage'
+
+let app: ApplicationMontee | null = null
+afterEach(() => {
+  app?.demonter()
+  app = null
+})
 
 describe('AccueilView', () => {
-  it('affiche le titre et la phrase de bienvenue', async () => {
-    // Given un routeur reel sur l'accueil
-    const router = creerRouter(createMemoryHistory())
-    await router.push('/')
-    await router.isReady()
+  it('dit bonjour au joueur reconnu, sous son pseudo', async () => {
+    // Given un joueur connu du back
+    const back = new FauxBack()
+    localStorage.setItem(CLE_JOUEUR, back.ajouterJoueur('Léa'))
 
-    // When on monte l'application
-    const page = mount(App, { global: { plugins: [router] } })
+    // When il ouvre l'accueil
+    app = await monterApplication(creerStubFauxBack(back), '/')
 
-    // Then le titre et l'introduction sont ceux du fichier de textes
-    expect(page.get('h1').text()).toBe('Soirée jeux')
-    expect(page.text()).toContain('Des jeux de société en ligne, entre proches.')
+    // Then un seul titre le salue, et la page est decorative a part ca
+    expect(app.page.findAll('h1')).toHaveLength(1)
+    expect(app.page.get('h1').text()).toBe('Salut Léa')
   })
 })

@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, vi } from 'vitest'
 
+import { reinitialiserRepli } from '../src/fonctionnalites/session/stockage'
 import { consommerSorties, enregistrerSortie } from './sortie'
 
 // Sortie propre (ADR 0007) : un console.warn ou un console.error pendant un test le fait echouer.
@@ -30,3 +31,10 @@ if (typeof HTMLDialogElement !== 'undefined' && !HTMLDialogElement.prototype.sho
     this.removeAttribute('open')
   }
 }
+
+// Chaque test part d'un navigateur vierge : ni uuid, ni pseudo, pas de repli en memoire.
+beforeEach(() => {
+  // Seulement dans jsdom : Node 26 avertit des qu'on touche son propre `localStorage` (environnement `node`).
+  if (typeof window !== 'undefined') window.localStorage.clear()
+  reinitialiserRepli()
+})
