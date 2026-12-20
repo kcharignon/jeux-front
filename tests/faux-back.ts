@@ -186,6 +186,11 @@ export class FauxBack {
     return '2026-12-20T21:30:00+00:00'
   }
 
+  /** La salle telle que ce joueur la lit (REST et instantane du temps reel : meme forme). */
+  vuePour(salle: SalleFausse, pourId: string): Salle {
+    return this.vue(salle, pourId)
+  }
+
   private vue(salle: SalleFausse, pourId: string): Salle {
     return {
       code: salle.code,
