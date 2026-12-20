@@ -144,6 +144,8 @@ test.describe('au doigt, sur telephone', () => {
     await page.goto(ATELIER)
     const feuille = new Feuille(page)
     await parcours(feuille, (f, de, vers) => f.glisserDoigt(de, vers))
+    // Tout est defait : la feuille est a nouveau vierge.
+    expect(await feuille.couleur({ x: 80, y: 40 })).toBe(CLAIR[0])
   })
 
   test('un simple toucher du pot de peinture remplit la zone, un toucher du crayon pose un point @webkit', async ({
@@ -192,6 +194,8 @@ test('a la souris : trait, rond plein, pot de peinture dans une forme et annuler
   await page.goto(ATELIER)
   const feuille = new Feuille(page)
   await parcours(feuille, (f, de, vers) => f.glisserSouris(de, vers))
+  // Tout est defait : la feuille est a nouveau vierge.
+  expect(await feuille.couleur({ x: 80, y: 40 })).toBe(CLAIR[0])
 })
 
 test('le bouton droit de la souris ne dessine pas @bureau', async ({ page }) => {

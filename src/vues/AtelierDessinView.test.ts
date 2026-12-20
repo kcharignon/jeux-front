@@ -15,7 +15,7 @@ beforeEach(() => {
       height: h,
       data: new Uint8ClampedArray(l * h * 4),
     }),
-    putImageData: vi.fn(),
+    putImageData: vi.fn<() => void>(),
   }
   vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockImplementation((() => contexte) as never)
   vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue({
@@ -80,7 +80,10 @@ describe('AtelierDessinView', () => {
     await nextTick()
     expect(annuler().attributes('disabled')).toBeUndefined()
 
-    await page.findAll('button').find((b) => b.text() === 'Tout effacer')!.trigger('click')
+    await page
+      .findAll('button')
+      .find((b) => b.text() === 'Tout effacer')!
+      .trigger('click')
     expect(annuler().attributes('disabled')).toBeDefined()
   })
 

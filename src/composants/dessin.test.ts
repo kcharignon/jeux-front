@@ -1,5 +1,5 @@
 import { mount, type VueWrapper } from '@vue/test-utils'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi, type Mock } from 'vitest'
 import { nextTick, ref } from 'vue'
 
 import { PALETTES, teinteSur, type Action } from '../fonctionnalites/dessin'
@@ -12,14 +12,14 @@ import ZoneDessin from './ZoneDessin.vue'
 // jsdom n'a ni canevas 2D ni mise en page : on lui donne un faux contexte (qui garde le dernier ImageData pose) et un
 // rectangle d'affichage de 640 x 480 (la grille de 320 x 240 vue au double).
 const ECHELLE = 2
-let putImageData: ReturnType<typeof vi.fn>
-let setPointerCapture: ReturnType<typeof vi.fn>
-let releasePointerCapture: ReturnType<typeof vi.fn>
+let putImageData: Mock<(image: ImageData, x: number, y: number) => void>
+let setPointerCapture: Mock<(id: number) => void>
+let releasePointerCapture: Mock<(id: number) => void>
 
 beforeEach(() => {
-  putImageData = vi.fn()
-  setPointerCapture = vi.fn()
-  releasePointerCapture = vi.fn()
+  putImageData = vi.fn<(image: ImageData, x: number, y: number) => void>()
+  setPointerCapture = vi.fn<(id: number) => void>()
+  releasePointerCapture = vi.fn<(id: number) => void>()
   const contexte = {
     createImageData: (largeur: number, hauteur: number) => ({
       width: largeur,
@@ -82,7 +82,8 @@ function pointeur(
   zone.get('canvas').element.dispatchEvent(evenement)
 }
 
-const actionsEmises = (zone: Zone): Action[] => (zone.emitted('action') ?? []).map((e) => e[0] as Action)
+const actionsEmises = (zone: Zone): Action[] =>
+  (zone.emitted('action') ?? []).map((e) => e[0] as Action)
 
 function monter(actions: readonly unknown[] = [], lecture = false): Zone {
   return mount(ZoneDessin, { props: { actions, lecture }, attachTo: document.body })
@@ -351,7 +352,16 @@ describe('ZoneDessin : le crayon', () => {
     await nextTick()
     pointeur(zone, 'pointerdown', [10, 10])
     pointeur(zone, 'pointerup', [12, 10])
-    expect(actionsEmises(zone)).toMatchObject([{ id: 1, fin: true, points: [[10, 10], [12, 10]] }])
+    expect(actionsEmises(zone)).toMatchObject([
+      {
+        id: 1,
+        fin: true,
+        points: [
+          [10, 10],
+          [12, 10],
+        ],
+      },
+    ])
   })
 
   it('se demonte sans rien laisser tourner', async () => {
@@ -415,7 +425,10 @@ describe('ZoneDessin : formes et pot de peinture', () => {
     const zone = monter()
     await nextTick()
     await zone.get('button[aria-label="Triangle"]').trigger('click')
-    await zone.findAll('button').find((b) => b.text() === 'Contour')!.trigger('click')
+    await zone
+      .findAll('button')
+      .find((b) => b.text() === 'Contour')!
+      .trigger('click')
     await zone.get('button[aria-label="Épais"]').trigger('click')
     pointeur(zone, 'pointerdown', [10, 10])
     pointeur(zone, 'pointerup', [60, 60])
@@ -566,7 +579,14 @@ describe('BarreOutilsDessin', () => {
   it('a seize couleurs qui sont celles du theme, et une coche lisible sur la couleur choisie', () => {
     for (const theme of ['clair', 'sombre'] as const) {
       const b = mount(BarreOutilsDessin, {
-        props: { theme, peutAnnuler: false, outil: 'crayon', couleur: 4, epaisseur: 0, plein: true },
+        props: {
+          theme,
+          peutAnnuler: false,
+          outil: 'crayon',
+          couleur: 4,
+          epaisseur: 0,
+          plein: true,
+        },
       })
       const pastilles = b.findAll('[aria-label="Couleurs"] button > span')
       expect(pastilles).toHaveLength(16)
@@ -581,7 +601,8 @@ describe('BarreOutilsDessin', () => {
   })
 
   it('Contour et Plein ne servent que pour une forme', () => {
-    const contour = (b: ReturnType<typeof barre>) => b.findAll('button').find((x) => x.text() === 'Contour')!
+    const contour = (b: ReturnType<typeof barre>) =>
+      b.findAll('button').find((x) => x.text() === 'Contour')!
     expect(contour(barre('crayon')).attributes('disabled')).toBeDefined()
     expect(contour(barre('pot')).attributes('disabled')).toBeDefined()
     expect(contour(barre('rond')).attributes('disabled')).toBeUndefined()
@@ -593,7 +614,7 @@ describe('BarreOutilsDessin', () => {
     const couleur = ref(1)
     const epaisseur = ref(1)
     const plein = ref(true)
-    const annulations = vi.fn()
+    const annulations = vi.fn<() => void>()
     const b = mount(BarreOutilsDessin, {
       props: {
         theme: 'clair',
@@ -612,7 +633,10 @@ describe('BarreOutilsDessin', () => {
     await b.get('button[aria-label="Triangle"]').trigger('click')
     await b.get('button[aria-label="Épais"]').trigger('click')
     await b.get('button[aria-label="violet"]').trigger('click')
-    await b.findAll('button').find((x) => x.text() === 'Contour')!.trigger('click')
+    await b
+      .findAll('button')
+      .find((x) => x.text() === 'Contour')!
+      .trigger('click')
     await b.get('button[aria-label="Annuler"]').trigger('click')
     expect([outil.value, epaisseur.value, couleur.value, plein.value]).toEqual([
       'triangle',
@@ -621,7 +645,10 @@ describe('BarreOutilsDessin', () => {
       false,
     ])
     expect(annulations).toHaveBeenCalledTimes(1)
-    await b.findAll('button').find((x) => x.text() === 'Plein')!.trigger('click')
+    await b
+      .findAll('button')
+      .find((x) => x.text() === 'Plein')!
+      .trigger('click')
     expect(plein.value).toBe(true)
   })
 })
@@ -639,13 +666,16 @@ describe('IconeDessin', () => {
     'coche',
   ]
 
-  it.each(NOMS)('« %s » est un dessin decoratif : cache aux lecteurs d’ecran, jamais pris au clavier', (nom) => {
-    const icone = mount(IconeDessin, { props: { nom } })
-    const svg = icone.get('svg')
-    expect(svg.attributes('aria-hidden')).toBe('true')
-    expect(svg.attributes('focusable')).toBe('false')
-    expect(svg.findAll('path, rect, circle, polygon, line, polyline').length).toBeGreaterThan(0)
-  })
+  it.each(NOMS)(
+    '« %s » est un dessin decoratif : cache aux lecteurs d’ecran, jamais pris au clavier',
+    (nom) => {
+      const icone = mount(IconeDessin, { props: { nom } })
+      const svg = icone.get('svg')
+      expect(svg.attributes('aria-hidden')).toBe('true')
+      expect(svg.attributes('focusable')).toBe('false')
+      expect(svg.findAll('path, rect, circle, polygon, line, polyline').length).toBeGreaterThan(0)
+    },
+  )
 })
 
 describe('useThemeCourant', () => {
