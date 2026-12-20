@@ -1,6 +1,16 @@
 // Moteur de dessin deterministe : la porte d'entree du module (docs/dessin.md).
 export { sha256, empreinteGrille } from './empreinte'
-export { NOMS_COULEURS, PALETTES, grilleEnImageData, grilleEnPixels, type Theme } from './palette'
+export {
+  NOMS_COULEURS,
+  PALETTES,
+  grilleEnImageData,
+  grilleEnPixels,
+  remplirPixels,
+  teinteSur,
+  type Theme,
+} from './palette'
+export { apercuAction } from './apercu'
+export { Geste, versCase, type OutilDessin, type Reglage } from './geste'
 export { Dessin, rejouer } from './rejouer'
 export {
   actionValide,

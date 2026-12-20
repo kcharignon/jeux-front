@@ -7,6 +7,8 @@ import {
   NOMS_COULEURS,
   palettePixels,
   PALETTES,
+  remplirPixels,
+  teinteSur,
   type Theme,
 } from './palette'
 import { HAUTEUR, LARGEUR, NOMBRE_COULEURS } from './types'
@@ -89,6 +91,33 @@ describe('grilleEnPixels', () => {
 
   it('le rouge du theme clair est #E23B3B', () => {
     expect(rvb(4, 'clair')).toEqual([0xe2, 0x3b, 0x3b])
+  })
+})
+
+describe('remplirPixels', () => {
+  it('ecrit dans le tampon donne, sans en creer un autre, et ecrase ce qui y etait', () => {
+    const tampon = new Uint8ClampedArray(LARGEUR * HAUTEUR * 4).fill(9)
+    const grille = grilleVierge()
+    poser(grille, 2, 0, 4)
+    remplirPixels(grille, 'clair', tampon)
+    expect([...tampon.subarray(8, 12)]).toEqual([...rvb(4, 'clair'), 255])
+    expect([...tampon.subarray(0, 4)]).toEqual([...rvb(0, 'clair'), 255])
+  })
+})
+
+describe.each(THEMES)('teinteSur (%s)', (theme) => {
+  it('choisit pour chaque couleur une coche qui s’y lit (contraste d’au moins 3)', () => {
+    for (let indice = 0; indice < NOMBRE_COULEURS; indice++) {
+      const teinte = PALETTES[theme][indice] as string
+      const coche = teinteSur(teinte)
+      const rvbCoche: [number, number, number] = [1, 3, 5].map((d) =>
+        Number.parseInt(coche.slice(d, d + 2), 16),
+      ) as [number, number, number]
+      expect(
+        contraste(rvbCoche, rvb(indice, theme)),
+        `${NOMS_COULEURS[indice]}`,
+      ).toBeGreaterThanOrEqual(3)
+    }
   })
 })
 
