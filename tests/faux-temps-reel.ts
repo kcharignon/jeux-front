@@ -9,6 +9,8 @@ import type { EvenementJournal, FauxBack } from './faux-back'
 export interface ConnexionServeur {
   envoyer(trame: string): void
   fermer(code: number): void
+  /** L'adresse que le client a ouverte, quand on la connait (pour verifier qu'aucun secret n'y passe). */
+  readonly adresse?: string
 }
 
 interface Suivi {
@@ -39,10 +41,14 @@ export class FauxTempsReel {
   readonly recus: { type: string; message: Enveloppe }[] = []
   /** Tous les messages que le serveur a envoyes (pour les rejouer contre les schemas). */
   readonly envoyes: Enveloppe[] = []
+  /** Les adresses ouvertes par les clients, dans l'ordre. */
+  readonly adresses: string[] = []
   /** Evenements gardes dans le journal d'une salle : au dela, une reprise recoit un instantane. */
   journalMax = 500
   /** Si faux, le serveur ne repond plus aux `ping` (ligne morte). */
   repondreAuxPings = true
+  /** Si vrai, le serveur est injoignable : toute connexion qui s'ouvre est coupee aussitot (la ligne ne tient pas). */
+  injoignable = false
   /** Si vrai, le prochain `hello` refuse son ticket (fermeture 4001), puis tout redevient normal. */
   refuserProchainTicket = false
   /** Fermeture imposee a la prochaine connexion qui dit `hello`, apres quoi tout redevient normal (ex. 4003). */
@@ -74,6 +80,11 @@ export class FauxTempsReel {
   // ------------------------------------------------------------------------------------------------ vie des connexions
 
   ouvrir(connexion: ConnexionServeur): void {
+    if (connexion.adresse !== undefined) this.adresses.push(connexion.adresse)
+    if (this.injoignable) {
+      connexion.fermer(1006)
+      return
+    }
     this.connexions.set(connexion, { joueurId: null, suivi: null })
   }
 
