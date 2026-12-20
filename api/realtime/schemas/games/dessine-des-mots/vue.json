@@ -1,0 +1,221 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://soiree-jeux.kantin.eu/schemas/realtime/v1/games/dessine-des-mots/vue.json",
+  "title": "Vue de « Dessine des mots » pour un membre",
+  "description": "Ce que CE membre a le droit de savoir. Le mot n’y est que pour le dessinateur (phase `dessin`) et pour tous à la révélation ; les propositions que pour le dessinateur pendant le choix ; `mesTentatives` que les siennes. Le dessin n’y est pas : `dessinCompte` en donne le nombre d’actions, le dessin voyage par `game.dessin` et `game.event`.",
+  "type": "object",
+  "required": [
+    "role",
+    "phase",
+    "manche",
+    "manches",
+    "dessinateur",
+    "echeanceMs",
+    "joueurs",
+    "propositions",
+    "mot",
+    "indice",
+    "dessinCompte",
+    "mesTentatives",
+    "points",
+    "classement"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "role": {
+      "enum": [
+        "dessinateur",
+        "devineur",
+        "spectateur"
+      ]
+    },
+    "phase": {
+      "description": "`choix` (15 s), `dessin` (30 s), `revelation` (6 s), `fin`.",
+      "enum": [
+        "choix",
+        "dessin",
+        "revelation",
+        "fin"
+      ]
+    },
+    "manche": {
+      "description": "Numéro de la manche en cours, à partir de 1.",
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 8
+    },
+    "manches": {
+      "description": "Nombre de manches de la partie : une par joueur.",
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 8
+    },
+    "dessinateur": {
+      "oneOf": [
+        {
+          "$ref": "../../commun.json#/$defs/MembreId"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "echeanceMs": {
+      "description": "Fin de la phase, en millisecondes depuis 1970 (heure du serveur) ; null quand la partie est finie.",
+      "oneOf": [
+        {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "joueurs": {
+      "type": "array",
+      "maxItems": 8,
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "points",
+          "aTrouve"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "$ref": "../../commun.json#/$defs/MembreId"
+          },
+          "points": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 1000000
+          },
+          "aTrouve": {
+            "description": "Vrai si ce joueur a trouvé le mot de cette manche (sans dire quand ni lequel).",
+            "type": "boolean"
+          }
+        }
+      }
+    },
+    "propositions": {
+      "oneOf": [
+        {
+          "type": "array",
+          "minItems": 3,
+          "maxItems": 3,
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          }
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "mot": {
+      "oneOf": [
+        {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "indice": {
+      "oneOf": [
+        {
+          "description": "Un `_` par lettre, le trait d’union à sa place (`jet-ski` : `___-___`).",
+          "type": "string",
+          "pattern": "^[_-]{1,80}$"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "dessinCompte": {
+      "description": "Nombre d’actions de dessin de la manche en cours.",
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 400
+    },
+    "mesTentatives": {
+      "type": "array",
+      "maxItems": 100,
+      "items": {
+        "type": "object",
+        "required": [
+          "texte",
+          "trouve"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "texte": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 60
+          },
+          "trouve": {
+            "type": "boolean"
+          }
+        }
+      }
+    },
+    "points": {
+      "oneOf": [
+        {
+          "description": "Points gagnés à la manche qui vient de finir, par membre ; seulement à la révélation.",
+          "type": "object",
+          "propertyNames": {
+            "$ref": "../../commun.json#/$defs/MembreId"
+          },
+          "additionalProperties": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 1000000
+          }
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "classement": {
+      "oneOf": [
+        {
+          "type": "array",
+          "maxItems": 8,
+          "items": {
+            "type": "object",
+            "required": [
+              "joueur",
+              "points"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "joueur": {
+                "$ref": "../../commun.json#/$defs/MembreId"
+              },
+              "points": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 1000000
+              }
+            }
+          }
+        },
+        {
+          "type": "null"
+        }
+      ]
+    }
+  }
+}

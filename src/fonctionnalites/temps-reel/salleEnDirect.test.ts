@@ -80,6 +80,18 @@ describe('appliquerEvenement', () => {
     expect(apres.joueurs[0]?.estMoi).toBe(true)
   })
 
+  it('une partie terminee libere la salle ; la fin d’une autre partie ne touche pas la partie courante', () => {
+    const enCours = {
+      ...salle,
+      partie: { jeu: 'dessine-des-mots', id: '018f0000-0000-7000-8000-000000000009' },
+    }
+    const fin = (partieId: string) =>
+      appliquerEvenement(enCours, 5, { nom: 'partie.terminee', partieId }).salle
+    expect(fin('018f0000-0000-7000-8000-000000000009').partie).toBeNull()
+    expect(fin('018f0000-0000-7000-8000-000000000001').partie).toEqual(enCours.partie)
+    expect(fin('018f0000-0000-7000-8000-000000000009').seq).toBe(5)
+  })
+
   it('une partie lancee la pose sur la salle', () => {
     const { salle: apres } = appliquerEvenement(salle, 4, {
       nom: 'partie.lancee',

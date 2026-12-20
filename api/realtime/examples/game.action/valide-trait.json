@@ -1,0 +1,26 @@
+{
+  "v": 1,
+  "type": "game.action",
+  "id": "a1",
+  "payload": {
+    "partieId": "018f0000-0000-7000-8000-000000000009",
+    "type": "dessiner",
+    "donnees": {
+      "op": "trait",
+      "id": 1,
+      "couleur": 4,
+      "epaisseur": 1,
+      "points": [
+        [
+          10,
+          10
+        ],
+        [
+          40,
+          40
+        ]
+      ],
+      "fin": false
+    }
+  }
+}

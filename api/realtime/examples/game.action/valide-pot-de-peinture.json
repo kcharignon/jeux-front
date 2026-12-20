@@ -1,0 +1,15 @@
+{
+  "v": 1,
+  "type": "game.action",
+  "id": "a1",
+  "payload": {
+    "partieId": "018f0000-0000-7000-8000-000000000009",
+    "type": "dessiner",
+    "donnees": {
+      "op": "remplir",
+      "x": 30,
+      "y": 30,
+      "couleur": 6
+    }
+  }
+}

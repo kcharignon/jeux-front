@@ -1,0 +1,57 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://soiree-jeux.kantin.eu/schemas/realtime/v1/game.snapshot.json",
+  "title": "game.snapshot",
+  "description": "La partie entière vue par CE membre : elle REMPLACE tout état local de la partie. Envoyée à `game.join`, puis après chaque action qui change l’état (hors un simple tracé). `dessinCompte` donne le nombre d’actions de dessin : si le client en a un autre nombre, il refait `game.join`.",
+  "x-sens": "serveur vers client",
+  "type": "object",
+  "required": [
+    "v",
+    "type",
+    "payload"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "v": {
+      "const": 1
+    },
+    "type": {
+      "const": "game.snapshot"
+    },
+    "payload": {
+      "type": "object",
+      "required": [
+        "partieId",
+        "jeu",
+        "seq",
+        "heureServeurMs",
+        "vue"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "partieId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "jeu": {
+          "const": "dessine-des-mots"
+        },
+        "seq": {
+          "description": "Numéro de la dernière action de la partie prise en compte.",
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "heureServeurMs": {
+          "description": "L’heure du serveur au moment de la lecture, en millisecondes depuis 1970 : le client règle son compte à rebours sur `vue.echeanceMs - heureServeurMs`.",
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "vue": {
+          "$ref": "games/dessine-des-mots/vue.json"
+        }
+      }
+    }
+  }
+}

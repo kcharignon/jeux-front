@@ -36,6 +36,10 @@ export function appliquerEvenement(
     case 'partie.lancee':
       partie = { jeu: evenement.jeu, id: evenement.partieId }
       break
+    case 'partie.terminee':
+      // Une fin qui ne concerne pas la partie courante (rejeu en retard) ne la touche pas
+      if (partie?.id === evenement.partieId) partie = null
+      break
   }
   return { salle: { ...salle, seq, joueurs, partie }, moiParti }
 }

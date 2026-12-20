@@ -1,0 +1,20 @@
+{
+  "v": 1,
+  "type": "game.action",
+  "id": "a1",
+  "payload": {
+    "partieId": "018f0000-0000-7000-8000-000000000009",
+    "type": "dessiner",
+    "donnees": {
+      "op": "forme",
+      "forme": "etoile",
+      "x0": 0,
+      "y0": 0,
+      "x1": 5,
+      "y1": 5,
+      "couleur": 1,
+      "epaisseur": 1,
+      "plein": false
+    }
+  }
+}

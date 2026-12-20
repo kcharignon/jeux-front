@@ -247,6 +247,11 @@ export const fr = {
       sauf: 'Rien n’a changé.',
       faire: 'Regarde l’écran, puis réessaie.',
     },
+    PAS_DEVINEUR: {
+      passe: 'Tu ne peux pas deviner maintenant.',
+      sauf: 'Rien n’a changé.',
+      faire: 'Attends le prochain dessin.',
+    },
     PARTIE_TERMINEE: {
       passe: 'La partie est terminée.',
       sauf: 'Tu n’as rien perdu.',

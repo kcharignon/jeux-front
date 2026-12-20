@@ -13,9 +13,18 @@ const ID_CONTRAT = 'https://contrat.test/openapi.json'
 const ajv = new Ajv2020({ strict: false, allErrors: true })
 addFormats(ajv)
 
-const dossierSchemas = join(RACINE, 'realtime', 'schemas')
-for (const fichier of readdirSync(dossierSchemas))
-  ajv.addSchema(JSON.parse(readFileSync(join(dossierSchemas, fichier), 'utf8')) as object)
+/** Tous les fichiers .json d'un dossier, sous-dossiers compris (les jeux ont les leurs : schemas/games/{jeu}/). */
+function fichiersJson(dossier: string): string[] {
+  return readdirSync(dossier, { withFileTypes: true }).flatMap((entree) =>
+    entree.isDirectory()
+      ? fichiersJson(join(dossier, entree.name))
+      : entree.name.endsWith('.json')
+        ? [join(dossier, entree.name)]
+        : [],
+  )
+}
+for (const fichier of fichiersJson(join(RACINE, 'realtime', 'schemas')))
+  ajv.addSchema(JSON.parse(readFileSync(fichier, 'utf8')) as object)
 /**
  * Le contrat est en OpenAPI 3.0 : « une salle ou null » s'y ecrit `{ type: object, nullable: true, allOf: [{ $ref }] }`, que
  * JSON Schema lit comme « un objet, toujours ». On le reecrit en « null ou la reference » pour que `null` passe, comme chez le back.

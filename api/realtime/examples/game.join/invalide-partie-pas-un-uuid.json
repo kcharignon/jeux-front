@@ -1,0 +1,8 @@
+{
+  "v": 1,
+  "type": "game.join",
+  "id": "j1",
+  "payload": {
+    "partieId": "K7M2QX"
+  }
+}

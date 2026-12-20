@@ -1,0 +1,122 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://soiree-jeux.kantin.eu/schemas/realtime/v1/game.event.json",
+  "title": "game.event",
+  "description": "Ce qui vient d’arriver dans la partie, avec le `seq` de l’action qui l’a produit. Un `dessin.action` est un tracé en direct (`index` = sa place dans le dessin de la manche : un `index` qui n’est pas le nombre d’actions déjà reçues est un trou, le client refait `game.join`). `tentative.resultat` n’arrive qu’à celui qui a proposé ; `joueur.a_trouve` à tous, sans le mot. La vue (`game.snapshot`) reste la vérité.",
+  "x-sens": "serveur vers client",
+  "type": "object",
+  "required": [
+    "v",
+    "type",
+    "seq",
+    "payload"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "v": {
+      "const": 1
+    },
+    "type": {
+      "const": "game.event"
+    },
+    "seq": {
+      "$ref": "commun.json#/$defs/Seq"
+    },
+    "payload": {
+      "type": "object",
+      "required": [
+        "partieId",
+        "nom",
+        "donnees"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "partieId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "nom": {
+          "enum": [
+            "dessin.action",
+            "tentative.resultat",
+            "joueur.a_trouve"
+          ]
+        },
+        "donnees": {
+          "type": "object"
+        }
+      },
+      "oneOf": [
+        {
+          "properties": {
+            "nom": {
+              "const": "dessin.action"
+            },
+            "donnees": {
+              "type": "object",
+              "required": [
+                "index",
+                "action"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "index": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 399
+                },
+                "action": {
+                  "$ref": "games/dessine-des-mots/dessin.json#/$defs/ActionDessin"
+                }
+              }
+            }
+          }
+        },
+        {
+          "properties": {
+            "nom": {
+              "const": "tentative.resultat"
+            },
+            "donnees": {
+              "type": "object",
+              "required": [
+                "texte",
+                "trouve"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "texte": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 60
+                },
+                "trouve": {
+                  "type": "boolean"
+                }
+              }
+            }
+          }
+        },
+        {
+          "properties": {
+            "nom": {
+              "const": "joueur.a_trouve"
+            },
+            "donnees": {
+              "type": "object",
+              "required": [
+                "joueur"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "joueur": {
+                  "$ref": "commun.json#/$defs/MembreId"
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

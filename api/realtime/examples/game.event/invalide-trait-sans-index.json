@@ -1,0 +1,14 @@
+{
+  "v": 1,
+  "type": "game.event",
+  "seq": 5,
+  "payload": {
+    "partieId": "018f0000-0000-7000-8000-000000000009",
+    "nom": "dessin.action",
+    "donnees": {
+      "action": {
+        "op": "annuler"
+      }
+    }
+  }
+}

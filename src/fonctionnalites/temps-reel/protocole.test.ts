@@ -14,7 +14,7 @@ import {
   type MessageServeur,
 } from './protocole'
 
-// Le protocole v1 contre SES schemas : les exemples figes du back (api/realtime/examples, 58 messages valides et invalides)
+// Le protocole v1 contre SES schemas : les exemples figes du back (api/realtime/examples, 98 messages valides et invalides)
 // sont rejoues contre les schemas JSON (la copie est coherente), puis contre le lecteur du client (ce qu'il accepte, ce
 // qu'il jette, ce qu'il ne laisse jamais entrer dans son etat).
 
@@ -51,9 +51,9 @@ const SERVEUR_VERS_CLIENT = [
 const deServeur = exemples.filter((e) => SERVEUR_VERS_CLIENT.includes(e.type))
 
 describe('les exemples figes du back contre les schemas', () => {
-  it('sont la : 58 messages, un dossier par type du protocole', () => {
-    expect(exemples).toHaveLength(58)
-    expect(new Set(exemples.map((e) => e.type)).size).toBe(12)
+  it('sont la : 98 messages, un dossier par type du protocole', () => {
+    expect(exemples).toHaveLength(98)
+    expect(new Set(exemples.map((e) => e.type)).size).toBe(18)
   })
 
   it.each(exemples.map((e) => [`${e.type}/${e.nom}`, e] as const))(
@@ -121,6 +121,7 @@ describe('lireMessageServeur : les exemples du serveur', () => {
   const TOLERES = new Set([
     'ack/invalide-champ-en-trop.json',
     'room.event/invalide-arrivee-avec-uuid.json',
+    'room.event/invalide-partie-terminee-avec-un-champ-en-trop.json',
     'room.event/invalide-partie-lancee-avec-uuid-de-joueur.json',
     'room.presence/invalide-avec-seq.json',
     'room.snapshot/invalide-presents-en-double.json',
@@ -189,6 +190,29 @@ describe('lireMessageServeur : les exemples du serveur', () => {
     // Et l'uuid d'un joueur du message n'est nulle part dans ce que le client garde.
     const uuidDeJoueur = /"(?:joueurId|uuid)":"([^"]+)"/.exec(JSON.stringify(exemple.contenu))?.[1]
     expect(uuidDeJoueur === undefined || !JSON.stringify(message).includes(uuidDeJoueur)).toBe(true)
+  })
+})
+
+describe('lireMessageServeur : les messages de partie (game.*) ne sont pas encore lus', () => {
+  // Les ecrans de jeu viennent avec JF-007 : d'ici la, un message de partie n'est ni une erreur ni un risque. Il est reconnu comme
+  // « inconnu » (ignore), valide ou non, et rien de sa charge n'entre dans ce que le client rend.
+  const deJeu = exemples.filter((e) =>
+    ['game.snapshot', 'game.event', 'game.dessin'].includes(e.type),
+  )
+
+  it('compte les exemples de partie envoyes par le serveur', () => {
+    expect(deJeu.length).toBeGreaterThanOrEqual(10)
+  })
+
+  it.each(deJeu.map((e) => [`${e.type}/${e.nom}`, e] as const))('ignore %s', (_nom, exemple) => {
+    expect(lireMessageServeur(JSON.stringify(exemple.contenu))).toEqual({ type: 'inconnu' })
+  })
+
+  it('lit une erreur de partie (PARTIE_INTROUVABLE, PAS_DEVINEUR…) sans la confondre avec celles de la salle', () => {
+    for (const code of ['PARTIE_INTROUVABLE', 'ACTION_ILLEGALE', 'PAS_DEVINEUR', 'PARTIE_TERMINEE'])
+      expect(
+        lireMessageServeur(JSON.stringify({ v: 1, type: 'error', id: 'c9', payload: { code } })),
+      ).toEqual({ type: 'error', id: 'c9', code })
   })
 })
 
@@ -261,6 +285,24 @@ describe('lireMessageServeur : ce qu’il rend', () => {
         partieId: '018f0000-0000-7000-8000-000000000009',
       },
     })
+  })
+
+  it('lit la fin de partie, et jette une fin sans identifiant de partie', () => {
+    const fin = (donnees: unknown) =>
+      lire({
+        v: 1,
+        type: 'room.event',
+        seq: 8,
+        payload: { code: 'K7M2QX', nom: 'partie.terminee', donnees },
+      })
+    expect(fin({ partieId: '018f0000-0000-7000-8000-000000000009' })).toEqual({
+      type: 'room.event',
+      seq: 8,
+      code: 'K7M2QX',
+      evenement: { nom: 'partie.terminee', partieId: '018f0000-0000-7000-8000-000000000009' },
+    })
+    expect(fin({})).toBeNull()
+    expect(fin('x')).toBeNull()
   })
 
   it('un ack sans seq, une erreur sans id', () => {

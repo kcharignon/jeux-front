@@ -1,0 +1,33 @@
+{
+  "v": 1,
+  "type": "game.dessin",
+  "payload": {
+    "partieId": "018f0000-0000-7000-8000-000000000009",
+    "depuis": 0,
+    "actions": [
+      {
+        "op": "trait",
+        "id": 1,
+        "couleur": 4,
+        "epaisseur": 1,
+        "points": [
+          [
+            10,
+            10
+          ],
+          [
+            40,
+            40
+          ]
+        ],
+        "fin": true
+      },
+      {
+        "op": "remplir",
+        "x": 30,
+        "y": 30,
+        "couleur": 6
+      }
+    ]
+  }
+}

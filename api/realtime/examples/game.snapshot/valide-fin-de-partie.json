@@ -1,0 +1,56 @@
+{
+  "v": 1,
+  "type": "game.snapshot",
+  "payload": {
+    "partieId": "018f0000-0000-7000-8000-000000000009",
+    "jeu": "dessine-des-mots",
+    "seq": 4,
+    "heureServeurMs": 1766260800000,
+    "vue": {
+      "role": "devineur",
+      "phase": "fin",
+      "manche": 1,
+      "manches": 3,
+      "dessinateur": null,
+      "echeanceMs": null,
+      "joueurs": [
+        {
+          "id": "MEMBREAB",
+          "points": 0,
+          "aTrouve": false
+        },
+        {
+          "id": "MEMBREAC",
+          "points": 0,
+          "aTrouve": true
+        },
+        {
+          "id": "MEMBREAD",
+          "points": 0,
+          "aTrouve": false
+        }
+      ],
+      "propositions": null,
+      "mot": null,
+      "indice": null,
+      "dessinCompte": 0,
+      "mesTentatives": [
+        {
+          "texte": "bateau",
+          "trouve": false
+        }
+      ],
+      "points": null,
+      "classement": [
+        {
+          "joueur": "MEMBREAC",
+          "points": 118
+        },
+        {
+          "joueur": "MEMBREAB",
+          "points": 110
+        }
+      ]
+    }
+  }
+}
