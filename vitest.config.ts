@@ -21,10 +21,10 @@ export default mergeConfig(
         reporter: ['text-summary', 'text'],
         // CLIQUET : ces seuils ne baissent jamais. On les remonte quand la mesure le permet.
         thresholds: {
-          statements: 95,
-          branches: 90,
+          statements: 96,
+          branches: 93,
           functions: 95,
-          lines: 95,
+          lines: 97,
         },
       },
     },

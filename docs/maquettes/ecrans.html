@@ -1,0 +1,1520 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><title>Maquette des écrans — Soirée jeux</title>
+<!-- Maquette statique générée par scripts/maquette.mjs : ne pas éditer à la main. -->
+<style>/*
+ * Jetons de design de Soirée jeux (ADR 0009). SEUL endroit ou l'on ecrit une couleur.
+ * Palette posee AVANT de dessiner : « une soiree entre amis autour d'une table, a la lumiere d'une lampe ».
+ * - clair : papier creme, encre indigo, bouton indigo.
+ * - sombre : nuit indigo, texte creme, bouton ambre (la lampe).
+ * Le theme suit le systeme ; `data-theme="clair"` ou `data-theme="sombre"` (sur <html> ou sur un bloc) le force :
+ * c'est ce qui permet de voir les deux sur une meme planche de contact.
+ * Le bloc sombre est ecrit deux fois (systeme, puis force) : src/design/contraste.test.ts verifie qu'ils sont identiques
+ * et que tous les contrastes (WCAG AA) tiennent. On ne change pas une valeur sans relancer ce test.
+ */
+
+:root,
+[data-theme='clair'] {
+  color-scheme: light;
+
+  /* ---- surfaces et textes (clair) ---- */
+  --fond: #fdf5e4;
+  --surface: #fffcf4;
+  --surface-douce: #f5e9cf;
+  --texte: #2b2650;
+  --texte-doux: #5a5478;
+  --champ-bordure: #7d7358;
+  --primaire: #4a3fb0;
+  --primaire-survol: #3b3190;
+  --sur-primaire: #ffffff;
+  --accent-texte: #8a4a00;
+  --danger: #a3261c;
+  --danger-fond: #fde9e3;
+  --focus: #4a3fb0;
+
+  /* Opacite de la scene de fond : reglee pour que le texte garde son contraste AA (testee). */
+  --scene-opacite: 0.3;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='clair']) {
+    color-scheme: dark;
+
+    --fond: #171430;
+    --surface: #221e45;
+    --surface-douce: #2d2859;
+    --texte: #f7efdc;
+    --texte-doux: #bdb7da;
+    --champ-bordure: #8f89bd;
+    --primaire: #ffc24d;
+    --primaire-survol: #ffd274;
+    --sur-primaire: #1d1740;
+    --accent-texte: #ffc24d;
+    --danger: #ff9d90;
+    --danger-fond: #3d1f2e;
+    --focus: #ffc24d;
+
+    --scene-opacite: 0.2;
+  }
+}
+
+[data-theme='sombre'] {
+  color-scheme: dark;
+
+  --fond: #171430;
+  --surface: #221e45;
+  --surface-douce: #2d2859;
+  --texte: #f7efdc;
+  --texte-doux: #bdb7da;
+  --champ-bordure: #8f89bd;
+  --primaire: #ffc24d;
+  --primaire-survol: #ffd274;
+  --sur-primaire: #1d1740;
+  --accent-texte: #ffc24d;
+  --danger: #ff9d90;
+  --danger-fond: #3d1f2e;
+  --focus: #ffc24d;
+
+  --scene-opacite: 0.2;
+}
+
+/*
+ * Palette des illustrations : identique en clair et en sombre (chaque piece porte son propre halo, elle ne depend pas du fond).
+ * Chaque piece n'utilise que 5 ou 6 familles : le ton « -ombre » sert au bas a droite, « -lumiere » a la tache de lumiere.
+ */
+:root {
+  --illu-encre: #2f2a63;
+  --illu-blanc: #ffffff;
+  --illu-creme: #fff3d6;
+  --illu-creme-ombre: #f1d9a6;
+  --illu-corail: #ff7a5c;
+  --illu-corail-ombre: #e55d44;
+  --illu-corail-lumiere: #ffa58f;
+  --illu-ambre: #ffb938;
+  --illu-ambre-ombre: #e8902a;
+  --illu-lumiere: #fff0b8;
+  --illu-menthe: #3cbfae;
+  --illu-menthe-ombre: #2a9d90;
+  --illu-indigo: #5a4fc9;
+  --illu-indigo-ombre: #43399f;
+  --illu-bois: #c98a4b;
+  --illu-bois-ombre: #a56a33;
+  --illu-halo: #ffe3a6;
+  --illu-halo-ombre: #f6cf7e;
+  --illu-joue: #ff9fbd;
+  /* Pions des joueurs (un couple clair / ombre chacun) : menthe, corail, ambre, indigo, rose, ciel. */
+  --illu-rose: #ff6fa5;
+  --illu-rose-ombre: #e0508a;
+  --illu-ciel: #4aa8ff;
+  --illu-ciel-ombre: #2f87dc;
+}
+</style>
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;font-family:ui-rounded,'Noto Sans',system-ui,sans-serif;background:#bbb;padding:16px}
+  .rangee{display:flex;flex-wrap:wrap;gap:16px;margin-bottom:24px}
+  .theme{display:contents}
+  .telephone{width:360px;height:640px;overflow:hidden auto;background:var(--fond);color:var(--texte);border-radius:20px;position:relative;isolation:isolate}
+  .ecran{display:flex;flex-direction:column;gap:12px;padding:20px 20px 28px;min-height:100%}
+  .legende{width:100%;font:600 14px system-ui;margin:0 0 4px;color:#222}
+  h1{font-size:1.65rem;line-height:1.2;margin:0}
+  h1.code{font-size:2.4rem;letter-spacing:.18em;font-variant-numeric:tabular-nums}
+  p{margin:0}
+  .doux{color:var(--texte-doux)} .centre{text-align:center} .petit-texte{font-size:.875rem} .gras{font-weight:700} .danger{color:var(--danger)}
+  .ou{text-align:center;color:var(--texte-doux)}
+  .hero{width:min(100%,260px);margin:0 auto;color:var(--illu-encre)} .hero.petit{width:min(100%,190px)}
+  .hero svg{display:block;width:100%;height:auto}
+  label{display:flex;flex-direction:column;gap:6px;font-weight:700}
+  input{min-height:48px;border:2px solid var(--champ-bordure);border-radius:16px;background:var(--surface);color:var(--texte);padding:0 16px;font:inherit;font-weight:400}
+  button{min-height:48px;border-radius:16px;font:inherit;font-weight:700;padding:8px 24px;border:0;color:var(--texte);background:none}
+  .primaire{background:var(--primaire);color:var(--sur-primaire);box-shadow:0 4px 0 var(--primaire-survol)}
+  .secondaire{background:var(--surface);border:2px solid var(--primaire)}
+  .discret{text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:4px}
+  .joueurs{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+  .joueurs li{display:flex;align-items:center;gap:10px;background:var(--surface);border-radius:16px;padding:6px 12px;min-height:52px}
+  .joueurs bdi{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:700}
+  .pion{width:36px;height:36px;flex:none;display:block} .pion svg{width:100%;height:100%;display:block}
+  .etiquette{background:var(--surface-douce);border-radius:999px;padding:2px 10px;font-size:.875rem;font-weight:700}
+  .message{border:2px solid var(--danger);background:var(--danger-fond);border-radius:20px;padding:16px;display:flex;flex-direction:column;gap:6px}
+  .message button{margin-top:6px}
+  .scene{position:absolute;inset:auto 0 0 0;height:46%;z-index:-1;opacity:var(--scene-opacite);color:var(--illu-encre);pointer-events:none}
+  .scene svg{width:100%;height:100%;display:block}
+</style></head>
+<body><h2 class="legende" style="margin:12px 0 4px">Thème clair</h2><div class="rangee" data-theme="clair"><div><p class="legende">Premier passage (lien d’invitation)</p><div class="telephone"><div class="scene"><!-- Decor de fond tres discret : la table, la lampe, un de et un pion. Jamais de texte dedans. -->
+  <svg
+    xmlns="http://www.w3.org/2000/svg"
+    viewBox="0 0 400 240"
+    aria-hidden="true"
+    focusable="false"
+    preserveAspectRatio="xMidYMax slice"
+  >
+    <ellipse cx="206" cy="124" rx="190" ry="104" fill="var(--illu-halo-ombre)" />
+    <ellipse cx="200" cy="118" rx="190" ry="104" fill="var(--illu-halo)" />
+    <ellipse cx="200" cy="214" rx="196" ry="30" fill="var(--illu-bois-ombre)" />
+    <ellipse cx="200" cy="208" rx="196" ry="30" fill="var(--illu-bois)" />
+    <ellipse cx="200" cy="204" rx="100" ry="15" fill="var(--illu-lumiere)" />
+    <line
+      x1="200"
+      y1="0"
+      x2="200"
+      y2="30"
+      stroke="currentColor"
+      stroke-width="3"
+      stroke-linecap="round"
+    />
+    <path d="M166 74 Q166 34 204 32 Q242 34 242 74 Z" fill="var(--illu-ambre-ombre)" />
+    <path d="M162 70 Q162 30 200 28 Q238 30 238 70 Z" fill="var(--illu-ambre)" />
+    <ellipse cx="200" cy="72" rx="20" ry="6" fill="var(--illu-lumiere)" />
+    <rect x="84" y="170" width="44" height="44" rx="12" fill="var(--illu-creme-ombre)" />
+    <rect x="80" y="166" width="44" height="44" rx="12" fill="var(--illu-halo)" />
+    <circle cx="94" cy="180" r="4.5" fill="var(--illu-bois-ombre)" />
+    <circle cx="110" cy="196" r="4.5" fill="var(--illu-bois-ombre)" />
+    <path d="M286 212 Q286 184 312 170 Q338 184 338 212 Z" fill="var(--illu-creme-ombre)" />
+    <circle cx="312" cy="152" r="17" fill="var(--illu-creme-ombre)" />
+  </svg></div><div class="ecran">
+      <div class="hero"><svg
+    xmlns="http://www.w3.org/2000/svg"
+    viewBox="0 0 280 220"
+    aria-hidden="true"
+    focusable="false"
+  >
+    <ellipse cx="146" cy="118" rx="122" ry="94" fill="var(--illu-halo-ombre)" />
+    <ellipse cx="140" cy="112" rx="122" ry="94" fill="var(--illu-halo)" />
+    <ellipse cx="140" cy="188" rx="124" ry="26" fill="var(--illu-bois-ombre)" />
+    <ellipse cx="140" cy="183" rx="124" ry="26" fill="var(--illu-bois)" />
+    <ellipse cx="140" cy="181" rx="72" ry="13" fill="var(--illu-lumiere)" />
+    <line
+      x1="140"
+      y1="0"
+      x2="140"
+      y2="24"
+      stroke="currentColor"
+      stroke-width="3"
+      stroke-linecap="round"
+    />
+    <path d="M111 56 Q111 28 143 26 Q175 28 175 56 Z" fill="var(--illu-ambre-ombre)" />
+    <path d="M108 53 Q108 25 140 23 Q172 25 172 53 Z" fill="var(--illu-ambre)" />
+    <ellipse cx="140" cy="55" rx="15" ry="5" fill="var(--illu-lumiere)" />
+    <ellipse cx="140" cy="173" rx="58" ry="8" fill="var(--illu-encre)" opacity="0.16" />
+    <rect x="94" y="70" width="100" height="100" rx="28" fill="var(--illu-corail-ombre)" />
+    <rect x="90" y="66" width="100" height="100" rx="28" fill="var(--illu-corail)" />
+    <ellipse
+      cx="112"
+      cy="86"
+      rx="13"
+      ry="7"
+      transform="rotate(-35 112 86)"
+      fill="var(--illu-corail-lumiere)"
+    />
+    <ellipse cx="119" cy="108" rx="11" ry="14" fill="var(--illu-blanc)" />
+    <ellipse cx="161" cy="108" rx="11" ry="14" fill="var(--illu-blanc)" />
+    <circle cx="119" cy="111" r="6" fill="var(--illu-encre)" />
+    <circle cx="161" cy="111" r="6" fill="var(--illu-encre)" />
+    <circle cx="121" cy="108" r="2" fill="var(--illu-blanc)" />
+    <circle cx="163" cy="108" r="2" fill="var(--illu-blanc)" />
+    <ellipse cx="103" cy="130" rx="9" ry="6" fill="var(--illu-joue)" />
+    <ellipse cx="177" cy="130" rx="9" ry="6" fill="var(--illu-joue)" />
+    <path
+      d="M131 133 Q140 143 149 133"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="3.5"
+      stroke-linecap="round"
+    />
+    <ellipse cx="118" cy="168" rx="14" ry="6" fill="var(--illu-corail-ombre)" />
+    <ellipse cx="162" cy="168" rx="14" ry="6" fill="var(--illu-corail-ombre)" />
+    <rect x="41" y="149" width="34" height="34" rx="9" fill="var(--illu-creme-ombre)" />
+    <rect x="39" y="147" width="34" height="34" rx="9" fill="var(--illu-creme)" />
+    <circle cx="48" cy="156" r="3.5" fill="var(--illu-encre)" />
+    <circle cx="64" cy="156" r="3.5" fill="var(--illu-encre)" />
+    <circle cx="56" cy="164" r="3.5" fill="var(--illu-encre)" />
+    <circle cx="48" cy="172" r="3.5" fill="var(--illu-encre)" />
+    <circle cx="64" cy="172" r="3.5" fill="var(--illu-encre)" />
+    <g transform="translate(208 156) rotate(-14)">
+      <rect x="-14" y="-22" width="32" height="46" rx="6" fill="var(--illu-creme-ombre)" />
+      <rect x="-16" y="-24" width="32" height="46" rx="6" fill="var(--illu-creme)" />
+      <path d="M0 -10 L7 0 L0 10 L-7 0 Z" fill="var(--illu-corail)" />
+    </g>
+    <g transform="translate(232 162) rotate(10)">
+      <rect x="-14" y="-22" width="32" height="46" rx="6" fill="var(--illu-creme-ombre)" />
+      <rect x="-16" y="-24" width="32" height="46" rx="6" fill="var(--illu-creme)" />
+      <circle cx="0" cy="0" r="7" fill="var(--illu-ambre)" />
+    </g>
+  </svg></div>
+      <h1>Choisis ton pseudo</h1>
+      <p class="doux">Tu es invité dans la salle K7M2QX.</p>
+      <label>Ton pseudo<input value="" placeholder="" /></label>
+      <button class="primaire">Rejoindre la salle</button></div></div></div><div><p class="legende">Accueil (joueur connu)</p><div class="telephone"><div class="scene"><!-- Decor de fond tres discret : la table, la lampe, un de et un pion. Jamais de texte dedans. -->
+  <svg
+    xmlns="http://www.w3.org/2000/svg"
+    viewBox="0 0 400 240"
+    aria-hidden="true"
+    focusable="false"
+    preserveAspectRatio="xMidYMax slice"
+  >
+    <ellipse cx="206" cy="124" rx="190" ry="104" fill="var(--illu-halo-ombre)" />
+    <ellipse cx="200" cy="118" rx="190" ry="104" fill="var(--illu-halo)" />
+    <ellipse cx="200" cy="214" rx="196" ry="30" fill="var(--illu-bois-ombre)" />
+    <ellipse cx="200" cy="208" rx="196" ry="30" fill="var(--illu-bois)" />
+    <ellipse cx="200" cy="204" rx="100" ry="15" fill="var(--illu-lumiere)" />
+    <line
+      x1="200"
+      y1="0"
+      x2="200"
+      y2="30"
+      stroke="currentColor"
+      stroke-width="3"
+      stroke-linecap="round"
+    />
+    <path d="M166 74 Q166 34 204 32 Q242 34 242 74 Z" fill="var(--illu-ambre-ombre)" />
+    <path d="M162 70 Q162 30 200 28 Q238 30 238 70 Z" fill="var(--illu-ambre)" />
+    <ellipse cx="200" cy="72" rx="20" ry="6" fill="var(--illu-lumiere)" />
+    <rect x="84" y="170" width="44" height="44" rx="12" fill="var(--illu-creme-ombre)" />
+    <rect x="80" y="166" width="44" height="44" rx="12" fill="var(--illu-halo)" />
+    <circle cx="94" cy="180" r="4.5" fill="var(--illu-bois-ombre)" />
+    <circle cx="110" cy="196" r="4.5" fill="var(--illu-bois-ombre)" />
+    <path d="M286 212 Q286 184 312 170 Q338 184 338 212 Z" fill="var(--illu-creme-ombre)" />
+    <circle cx="312" cy="152" r="17" fill="var(--illu-creme-ombre)" />
+  </svg></div><div class="ecran">
+      <div class="hero petit"><svg
+    xmlns="http://www.w3.org/2000/svg"
+    viewBox="0 0 280 220"
+    aria-hidden="true"
+    focusable="false"
+  >
+    <ellipse cx="146" cy="118" rx="122" ry="94" fill="var(--illu-halo-ombre)" />
+    <ellipse cx="140" cy="112" rx="122" ry="94" fill="var(--illu-halo)" />
+    <ellipse cx="140" cy="188" rx="124" ry="26" fill="var(--illu-bois-ombre)" />
+    <ellipse cx="140" cy="183" rx="124" ry="26" fill="var(--illu-bois)" />
+    <ellipse cx="140" cy="181" rx="72" ry="13" fill="var(--illu-lumiere)" />
+    <line
+      x1="140"
+      y1="0"
+      x2="140"
+      y2="24"
+      stroke="currentColor"
+      stroke-width="3"
+      stroke-linecap="round"
+    />
+    <path d="M111 56 Q111 28 143 26 Q175 28 175 56 Z" fill="var(--illu-ambre-ombre)" />
+    <path d="M108 53 Q108 25 140 23 Q172 25 172 53 Z" fill="var(--illu-ambre)" />
+    <ellipse cx="140" cy="55" rx="15" ry="5" fill="var(--illu-lumiere)" />
+    <ellipse cx="140" cy="173" rx="58" ry="8" fill="var(--illu-encre)" opacity="0.16" />
+    <rect x="94" y="70" width="100" height="100" rx="28" fill="var(--illu-corail-ombre)" />
+    <rect x="90" y="66" width="100" height="100" rx="28" fill="var(--illu-corail)" />
+    <ellipse
+      cx="112"
+      cy="86"
+      rx="13"
+      ry="7"
+      transform="rotate(-35 112 86)"
+      fill="var(--illu-corail-lumiere)"
+    />
+    <ellipse cx="119" cy="108" rx="11" ry="14" fill="var(--illu-blanc)" />
+    <ellipse cx="161" cy="108" rx="11" ry="14" fill="var(--illu-blanc)" />
+    <circle cx="119" cy="111" r="6" fill="var(--illu-encre)" />
+    <circle cx="161" cy="111" r="6" fill="var(--illu-encre)" />
+    <circle cx="121" cy="108" r="2" fill="var(--illu-blanc)" />
+    <circle cx="163" cy="108" r="2" fill="var(--illu-blanc)" />
+    <ellipse cx="103" cy="130" rx="9" ry="6" fill="var(--illu-joue)" />
+    <ellipse cx="177" cy="130" rx="9" ry="6" fill="var(--illu-joue)" />
+    <path
+      d="M131 133 Q140 143 149 133"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="3.5"
+      stroke-linecap="round"
+    />
+    <ellipse cx="118" cy="168" rx="14" ry="6" fill="var(--illu-corail-ombre)" />
+    <ellipse cx="162" cy="168" rx="14" ry="6" fill="var(--illu-corail-ombre)" />
+    <rect x="41" y="149" width="34" height="34" rx="9" fill="var(--illu-creme-ombre)" />
+    <rect x="39" y="147" width="34" height="34" rx="9" fill="var(--illu-creme)" />
+    <circle cx="48" cy="156" r="3.5" fill="var(--illu-encre)" />
+    <circle cx="64" cy="156" r="3.5" fill="var(--illu-encre)" />
+    <circle cx="56" cy="164" r="3.5" fill="var(--illu-encre)" />
+    <circle cx="48" cy="172" r="3.5" fill="var(--illu-encre)" />
+    <circle cx="64" cy="172" r="3.5" fill="var(--illu-encre)" />
+    <g transform="translate(208 156) rotate(-14)">
+      <rect x="-14" y="-22" width="32" height="46" rx="6" fill="var(--illu-creme-ombre)" />
+      <rect x="-16" y="-24" width="32" height="46" rx="6" fill="var(--illu-creme)" />
+      <path d="M0 -10 L7 0 L0 10 L-7 0 Z" fill="var(--illu-corail)" />
+    </g>
+    <g transform="translate(232 162) rotate(10)">
+      <rect x="-14" y="-22" width="32" height="46" rx="6" fill="var(--illu-creme-ombre)" />
+      <rect x="-16" y="-24" width="32" height="46" rx="6" fill="var(--illu-creme)" />
+      <circle cx="0" cy="0" r="7" fill="var(--illu-ambre)" />
+    </g>
+  </svg></div>
+      <h1>Salut <bdi>Léa</bdi></h1>
+      <button class="primaire">Créer une salle</button>
+      <p class="ou">ou</p>
+      <label>Code de la salle<input value="K7M" /></label>
+      <button class="secondaire">Rejoindre</button></div></div></div><div><p class="legende">Salle (seule)</p><div class="telephone"><div class="scene"><!-- Decor de fond tres discret : la table, la lampe, un de et un pion. Jamais de texte dedans. -->
+  <svg
+    xmlns="http://www.w3.org/2000/svg"
+    viewBox="0 0 400 240"
+    aria-hidden="true"
+    focusable="false"
+    preserveAspectRatio="xMidYMax slice"
+  >
+    <ellipse cx="206" cy="124" rx="190" ry="104" fill="var(--illu-halo-ombre)" />
+    <ellipse cx="200" cy="118" rx="190" ry="104" fill="var(--illu-halo)" />
+    <ellipse cx="200" cy="214" rx="196" ry="30" fill="var(--illu-bois-ombre)" />
+    <ellipse cx="200" cy="208" rx="196" ry="30" fill="var(--illu-bois)" />
+    <ellipse cx="200" cy="204" rx="100" ry="15" fill="var(--illu-lumiere)" />
+    <line
+      x1="200"
+      y1="0"
+      x2="200"
+      y2="30"
+      stroke="currentColor"
+      stroke-width="3"
+      stroke-linecap="round"
+    />
+    <path d="M166 74 Q166 34 204 32 Q242 34 242 74 Z" fill="var(--illu-ambre-ombre)" />
+    <path d="M162 70 Q162 30 200 28 Q238 30 238 70 Z" fill="var(--illu-ambre)" />
+    <ellipse cx="200" cy="72" rx="20" ry="6" fill="var(--illu-lumiere)" />
+    <rect x="84" y="170" width="44" height="44" rx="12" fill="var(--illu-creme-ombre)" />
+    <rect x="80" y="166" width="44" height="44" rx="12" fill="var(--illu-halo)" />
+    <circle cx="94" cy="180" r="4.5" fill="var(--illu-bois-ombre)" />
+    <circle cx="110" cy="196" r="4.5" fill="var(--illu-bois-ombre)" />
+    <path d="M286 212 Q286 184 312 170 Q338 184 338 212 Z" fill="var(--illu-creme-ombre)" />
+    <circle cx="312" cy="152" r="17" fill="var(--illu-creme-ombre)" />
+  </svg></div><div class="ecran">
+      <p class="doux">Salle</p>
+      <h1 class="code">K7M2QX</h1>
+      <button class="primaire">Inviter</button>
+      <button class="secondaire">Copier le lien</button>
+      <p class="doux">1 joueur sur 8</p>
+      <ul class="joueurs"><li><span class="pion" style="--pion:var(--illu-menthe);--pion-ombre:var(--illu-menthe-ombre)"><!-- La couleur du pion vient de --pion / --pion-ombre (posees par le parent), menthe par defaut. -->
+  <svg
+    xmlns="http://www.w3.org/2000/svg"
+    viewBox="0 0 120 120"
+    aria-hidden="true"
+    focusable="false"
+  >
+    <ellipse cx="60" cy="106" rx="36" ry="5" fill="var(--illu-encre)" opacity="0.16" />
+    <ellipse cx="62" cy="94" rx="34" ry="10" fill="var(--pion-ombre, var(--illu-menthe-ombre))" />
+    <path
+      d="M65 94 Q65 64 62 52 Q91 64 91 94 Z"
+      fill="var(--pion-ombre, var(--illu-menthe-ombre))"
+    />
+    <circle cx="62" cy="36" r="17" fill="var(--pion-ombre, var(--illu-menthe-ombre))" />
+    <ellipse cx="60" cy="91" rx="34" ry="10" fill="var(--pion, var(--illu-menthe))" />
+    <path d="M32 91 Q32 62 60 48 Q88 62 88 91 Z" fill="var(--pion, var(--illu-menthe))" />
+    <circle cx="60" cy="34" r="17" fill="var(--pion, var(--illu-menthe))" />
+    <ellipse
+      cx="53"
+      cy="28"
+      rx="6"
+      ry="4"
+      transform="rotate(-35 53 28)"
+      fill="var(--illu-blanc)"
+      opacity="0.55"
+    />
+  </svg></span><bdi>Léa</bdi><span class="etiquette">Hôte</span><span class="etiquette">toi</span></li></ul>
+      <div class="hero petit"><svg
+    xmlns="http://www.w3.org/2000/svg"
+    viewBox="0 0 280 220"
+    aria-hidden="true"
+    focusable="false"
+  >
+    <ellipse cx="146" cy="118" rx="122" ry="94" fill="var(--illu-halo-ombre)" />
+    <ellipse cx="140" cy="112" rx="122" ry="94" fill="var(--illu-halo)" />
+    <ellipse cx="140" cy="188" rx="124" ry="26" fill="var(--illu-bois-ombre)" />
+    <ellipse cx="140" cy="183" rx="124" ry="26" fill="var(--illu-bois)" />
+    <ellipse cx="140" cy="181" rx="72" ry="13" fill="var(--illu-lumiere)" />
+    <ellipse cx="106" cy="173" rx="58" ry="8" fill="var(--illu-encre)" opacity="0.16" />
+    <g transform="translate(-34 0)">
+      <rect x="94" y="70" width="100" height="100" rx="28" fill="var(--illu-corail-ombre)" />
+      <rect x="90" y="66" width="100" height="100" rx="28" fill="var(--illu-corail)" />
+      <ellipse
+        cx="112"
+        cy="86"
+        rx="13"
+        ry="7"
+        transform="rotate(-35 112 86)"
+        fill="var(--illu-corail-lumiere)"
+      />
+      <ellipse cx="119" cy="108" rx="11" ry="14" fill="var(--illu-blanc)" />
+      <ellipse cx="161" cy="108" rx="11" ry="14" fill="var(--illu-blanc)" />
+      <circle cx="122" cy="111" r="6" fill="var(--illu-encre)" />
+      <circle cx="164" cy="111" r="6" fill="var(--illu-encre)" />
+      <circle cx="124" cy="108" r="2" fill="var(--illu-blanc)" />
+      <circle cx="166" cy="108" r="2" fill="var(--illu-blanc)" />
+      <ellipse cx="103" cy="130" rx="9" ry="6" fill="var(--illu-joue)" />
+      <ellipse cx="177" cy="130" rx="9" ry="6" fill="var(--illu-joue)" />
+      <path
+        d="M131 134 Q140 141 149 134"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="3.5"
+        stroke-linecap="round"
+      />
+      <ellipse cx="118" cy="168" rx="14" ry="6" fill="var(--illu-corail-ombre)" />
+      <ellipse cx="162" cy="168" rx="14" ry="6" fill="var(--illu-corail-ombre)" />
+    </g>
+    <g transform="translate(196 178) scale(1)">
+      <ellipse cx="0" cy="2" rx="17" ry="5" fill="var(--illu-halo-ombre)" />
+      <path d="M-15 0 Q-15 -20 0 -32 Q15 -20 15 0 Z" fill="var(--illu-creme-ombre)" />
+      <path d="M-17 -2 Q-17 -22 -3 -34 Q11 -22 11 -2 Z" fill="var(--illu-creme)" />
+      <circle cx="0" cy="-42" r="11" fill="var(--illu-creme-ombre)" />
+      <circle cx="-2" cy="-44" r="10" fill="var(--illu-creme)" />
+    </g>
+    <g transform="translate(226 178) scale(0.88)">
+      <ellipse cx="0" cy="2" rx="17" ry="5" fill="var(--illu-halo-ombre)" />
+      <path d="M-15 0 Q-15 -20 0 -32 Q15 -20 15 0 Z" fill="var(--illu-creme-ombre)" />
+      <path d="M-17 -2 Q-17 -22 -3 -34 Q11 -22 11 -2 Z" fill="var(--illu-creme)" />
+      <circle cx="0" cy="-42" r="11" fill="var(--illu-creme-ombre)" />
+      <circle cx="-2" cy="-44" r="10" fill="var(--illu-creme)" />
+    </g>
+    <g transform="translate(256 178) scale(0.76)">
+      <ellipse cx="0" cy="2" rx="17" ry="5" fill="var(--illu-halo-ombre)" />
+      <path d="M-15 0 Q-15 -20 0 -32 Q15 -20 15 0 Z" fill="var(--illu-creme-ombre)" />
+      <path d="M-17 -2 Q-17 -22 -3 -34 Q11 -22 11 -2 Z" fill="var(--illu-creme)" />
+      <circle cx="0" cy="-42" r="11" fill="var(--illu-creme-ombre)" />
+      <circle cx="-2" cy="-44" r="10" fill="var(--illu-creme)" />
+    </g>
+  </svg></div>
+      <p class="centre">On attend tes amis.</p>
+      <p class="doux centre petit-texte">Salle ouverte jusqu’à 22 h 30</p>
+      <button class="discret">Quitter la salle</button></div></div></div><div><p class="legende">Salle (à plusieurs)</p><div class="telephone"><div class="scene"><!-- Decor de fond tres discret : la table, la lampe, un de et un pion. Jamais de texte dedans. -->
+  <svg
+    xmlns="http://www.w3.org/2000/svg"
+    viewBox="0 0 400 240"
+    aria-hidden="true"
+    focusable="false"
+    preserveAspectRatio="xMidYMax slice"
+  >
+    <ellipse cx="206" cy="124" rx="190" ry="104" fill="var(--illu-halo-ombre)" />
+    <ellipse cx="200" cy="118" rx="190" ry="104" fill="var(--illu-halo)" />
+    <ellipse cx="200" cy="214" rx="196" ry="30" fill="var(--illu-bois-ombre)" />
+    <ellipse cx="200" cy="208" rx="196" ry="30" fill="var(--illu-bois)" />
+    <ellipse cx="200" cy="204" rx="100" ry="15" fill="var(--illu-lumiere)" />
+    <line
+      x1="200"
+      y1="0"
+      x2="200"
+      y2="30"
+      stroke="currentColor"
+      stroke-width="3"
+      stroke-linecap="round"
+    />
+    <path d="M166 74 Q166 34 204 32 Q242 34 242 74 Z" fill="var(--illu-ambre-ombre)" />
+    <path d="M162 70 Q162 30 200 28 Q238 30 238 70 Z" fill="var(--illu-ambre)" />
+    <ellipse cx="200" cy="72" rx="20" ry="6" fill="var(--illu-lumiere)" />
+    <rect x="84" y="170" width="44" height="44" rx="12" fill="var(--illu-creme-ombre)" />
+    <rect x="80" y="166" width="44" height="44" rx="12" fill="var(--illu-halo)" />
+    <circle cx="94" cy="180" r="4.5" fill="var(--illu-bois-ombre)" />
+    <circle cx="110" cy="196" r="4.5" fill="var(--illu-bois-ombre)" />
+    <path d="M286 212 Q286 184 312 170 Q338 184 338 212 Z" fill="var(--illu-creme-ombre)" />
+    <circle cx="312" cy="152" r="17" fill="var(--illu-creme-ombre)" />
+  </svg></div><div class="ecran">
+      <p class="doux">Salle</p>
+      <h1 class="code">K7M2QX</h1>
+      <button class="primaire">Inviter</button>
+      <button class="secondaire">Copier le lien</button>
+      <p class="doux">4 joueurs sur 8</p>
+      <ul class="joueurs">
+        <li><span class="pion" style="--pion:var(--illu-menthe);--pion-ombre:var(--illu-menthe-ombre)"><!-- La couleur du pion vient de --pion / --pion-ombre (posees par le parent), menthe par defaut. -->
+  <svg
+    xmlns="http://www.w3.org/2000/svg"
+    viewBox="0 0 120 120"
+    aria-hidden="true"
+    focusable="false"
+  >
+    <ellipse cx="60" cy="106" rx="36" ry="5" fill="var(--illu-encre)" opacity="0.16" />
+    <ellipse cx="62" cy="94" rx="34" ry="10" fill="var(--pion-ombre, var(--illu-menthe-ombre))" />
+    <path
+      d="M65 94 Q65 64 62 52 Q91 64 91 94 Z"
+      fill="var(--pion-ombre, var(--illu-menthe-ombre))"
+    />
+    <circle cx="62" cy="36" r="17" fill="var(--pion-ombre, var(--illu-menthe-ombre))" />
+    <ellipse cx="60" cy="91" rx="34" ry="10" fill="var(--pion, var(--illu-menthe))" />
+    <path d="M32 91 Q32 62 60 48 Q88 62 88 91 Z" fill="var(--pion, var(--illu-menthe))" />
+    <circle cx="60" cy="34" r="17" fill="var(--pion, var(--illu-menthe))" />
+    <ellipse
+      cx="53"
+      cy="28"
+      rx="6"
+      ry="4"
+      transform="rotate(-35 53 28)"
+      fill="var(--illu-blanc)"
+      opacity="0.55"
+    />
+  </svg></span><bdi>Léa</bdi><span class="etiquette">Hôte</span></li>
+        <li><span class="pion" style="--pion:var(--illu-corail);--pion-ombre:var(--illu-corail-ombre)"><!-- La couleur du pion vient de --pion / --pion-ombre (posees par le parent), menthe par defaut. -->
+  <svg
+    xmlns="http://www.w3.org/2000/svg"
+    viewBox="0 0 120 120"
+    aria-hidden="true"
+    focusable="false"
+  >
+    <ellipse cx="60" cy="106" rx="36" ry="5" fill="var(--illu-encre)" opacity="0.16" />
+    <ellipse cx="62" cy="94" rx="34" ry="10" fill="var(--pion-ombre, var(--illu-menthe-ombre))" />
+    <path
+      d="M65 94 Q65 64 62 52 Q91 64 91 94 Z"
+      fill="var(--pion-ombre, var(--illu-menthe-ombre))"
+    />
+    <circle cx="62" cy="36" r="17" fill="var(--pion-ombre, var(--illu-menthe-ombre))" />
+    <ellipse cx="60" cy="91" rx="34" ry="10" fill="var(--pion, var(--illu-menthe))" />
+    <path d="M32 91 Q32 62 60 48 Q88 62 88 91 Z" fill="var(--pion, var(--illu-menthe))" />
+    <circle cx="60" cy="34" r="17" fill="var(--pion, var(--illu-menthe))" />
+    <ellipse
+      cx="53"
+      cy="28"
+      rx="6"
+      ry="4"
+      transform="rotate(-35 53 28)"
+      fill="var(--illu-blanc)"
+      opacity="0.55"
+    />
+  </svg></span><bdi>Tom</bdi><span class="etiquette">toi</span></li>
+        <li><span class="pion" style="--pion:var(--illu-ambre);--pion-ombre:var(--illu-ambre-ombre)"><!-- La couleur du pion vient de --pion / --pion-ombre (posees par le parent), menthe par defaut. -->
+  <svg
+    xmlns="http://www.w3.org/2000/svg"
+    viewBox="0 0 120 120"
+    aria-hidden="true"
+    focusable="false"
+  >
+    <ellipse cx="60" cy="106" rx="36" ry="5" fill="var(--illu-encre)" opacity="0.16" />
+    <ellipse cx="62" cy="94" rx="34" ry="10" fill="var(--pion-ombre, var(--illu-menthe-ombre))" />
+    <path
+      d="M65 94 Q65 64 62 52 Q91 64 91 94 Z"
+      fill="var(--pion-ombre, var(--illu-menthe-ombre))"
+    />
+    <circle cx="62" cy="36" r="17" fill="var(--pion-ombre, var(--illu-menthe-ombre))" />
+    <ellipse cx="60" cy="91" rx="34" ry="10" fill="var(--pion, var(--illu-menthe))" />
+    <path d="M32 91 Q32 62 60 48 Q88 62 88 91 Z" fill="var(--pion, var(--illu-menthe))" />
+    <circle cx="60" cy="34" r="17" fill="var(--pion, var(--illu-menthe))" />
+    <ellipse
+      cx="53"
+      cy="28"
+      rx="6"
+      ry="4"
+      transform="rotate(-35 53 28)"
+      fill="var(--illu-blanc)"
+      opacity="0.55"
+    />
+  </svg></span><bdi>Inès</bdi></li>
+        <li><span class="pion" style="--pion:var(--illu-indigo);--pion-ombre:var(--illu-indigo-ombre)"><!-- La couleur du pion vient de --pion / --pion-ombre (posees par le parent), menthe par defaut. -->
+  <svg
+    xmlns="http://www.w3.org/2000/svg"
+    viewBox="0 0 120 120"
+    aria-hidden="true"
+    focusable="false"
+  >
+    <ellipse cx="60" cy="106" rx="36" ry="5" fill="var(--illu-encre)" opacity="0.16" />
+    <ellipse cx="62" cy="94" rx="34" ry="10" fill="var(--pion-ombre, var(--illu-menthe-ombre))" />
+    <path
+      d="M65 94 Q65 64 62 52 Q91 64 91 94 Z"
+      fill="var(--pion-ombre, var(--illu-menthe-ombre))"
+    />
+    <circle cx="62" cy="36" r="17" fill="var(--pion-ombre, var(--illu-menthe-ombre))" />
+    <ellipse cx="60" cy="91" rx="34" ry="10" fill="var(--pion, var(--illu-menthe))" />
+    <path d="M32 91 Q32 62 60 48 Q88 62 88 91 Z" fill="var(--pion, var(--illu-menthe))" />
+    <circle cx="60" cy="34" r="17" fill="var(--pion, var(--illu-menthe))" />
+    <ellipse
+      cx="53"
+      cy="28"
+      rx="6"
+      ry="4"
+      transform="rotate(-35 53 28)"
+      fill="var(--illu-blanc)"
+      opacity="0.55"
+    />
+  </svg></span><bdi>Maxime-Alexandre de la Tour</bdi></li>
+      </ul>
+      <p class="doux centre petit-texte">Salle ouverte jusqu’à 22 h 30</p>
+      <button class="discret">Quitter la salle</button></div></div></div><div><p class="legende">Erreur : salle pleine</p><div class="telephone"><div class="scene"><!-- Decor de fond tres discret : la table, la lampe, un de et un pion. Jamais de texte dedans. -->
+  <svg
+    xmlns="http://www.w3.org/2000/svg"
+    viewBox="0 0 400 240"
+    aria-hidden="true"
+    focusable="false"
+    preserveAspectRatio="xMidYMax slice"
+  >
+    <ellipse cx="206" cy="124" rx="190" ry="104" fill="var(--illu-halo-ombre)" />
+    <ellipse cx="200" cy="118" rx="190" ry="104" fill="var(--illu-halo)" />
+    <ellipse cx="200" cy="214" rx="196" ry="30" fill="var(--illu-bois-ombre)" />
+    <ellipse cx="200" cy="208" rx="196" ry="30" fill="var(--illu-bois)" />
+    <ellipse cx="200" cy="204" rx="100" ry="15" fill="var(--illu-lumiere)" />
+    <line
+      x1="200"
+      y1="0"
+      x2="200"
+      y2="30"
+      stroke="currentColor"
+      stroke-width="3"
+      stroke-linecap="round"
+    />
+    <path d="M166 74 Q166 34 204 32 Q242 34 242 74 Z" fill="var(--illu-ambre-ombre)" />
+    <path d="M162 70 Q162 30 200 28 Q238 30 238 70 Z" fill="var(--illu-ambre)" />
+    <ellipse cx="200" cy="72" rx="20" ry="6" fill="var(--illu-lumiere)" />
+    <rect x="84" y="170" width="44" height="44" rx="12" fill="var(--illu-creme-ombre)" />
+    <rect x="80" y="166" width="44" height="44" rx="12" fill="var(--illu-halo)" />
+    <circle cx="94" cy="180" r="4.5" fill="var(--illu-bois-ombre)" />
+    <circle cx="110" cy="196" r="4.5" fill="var(--illu-bois-ombre)" />
+    <path d="M286 212 Q286 184 312 170 Q338 184 338 212 Z" fill="var(--illu-creme-ombre)" />
+    <circle cx="312" cy="152" r="17" fill="var(--illu-creme-ombre)" />
+  </svg></div><div class="ecran">
+      <section class="message" role="alert">
+        <p class="gras danger">La salle est déjà pleine.</p>
+        <p>Ton pseudo est gardé.</p>
+        <p>Réessaie quand quelqu’un part, ou crée ta salle.</p>
+        <button class="primaire">Créer ma salle</button>
+        <button class="secondaire">Retour à l’accueil</button>
+      </section>
+      <div class="hero petit"><svg
+    xmlns="http://www.w3.org/2000/svg"
+    viewBox="0 0 280 220"
+    aria-hidden="true"
+    focusable="false"
+  >
+    <ellipse cx="146" cy="118" rx="122" ry="94" fill="var(--illu-halo-ombre)" />
+    <ellipse cx="140" cy="112" rx="122" ry="94" fill="var(--illu-halo)" />
+    <ellipse cx="140" cy="188" rx="124" ry="26" fill="var(--illu-bois-ombre)" />
+    <ellipse cx="140" cy="183" rx="124" ry="26" fill="var(--illu-bois)" />
+    <ellipse cx="140" cy="181" rx="72" ry="13" fill="var(--illu-lumiere)" />
+    <ellipse cx="140" cy="173" rx="58" ry="8" fill="var(--illu-encre)" opacity="0.16" />
+    <g transform="rotate(-12 140 166)">
+      <rect x="94" y="70" width="100" height="100" rx="28" fill="var(--illu-corail-ombre)" />
+      <rect x="90" y="66" width="100" height="100" rx="28" fill="var(--illu-corail)" />
+      <ellipse
+        cx="112"
+        cy="86"
+        rx="13"
+        ry="7"
+        transform="rotate(-35 112 86)"
+        fill="var(--illu-corail-lumiere)"
+      />
+      <ellipse cx="119" cy="108" rx="11" ry="14" fill="var(--illu-blanc)" />
+      <ellipse cx="161" cy="108" rx="11" ry="14" fill="var(--illu-blanc)" />
+      <circle cx="119" cy="111" r="6" fill="var(--illu-encre)" />
+      <circle cx="161" cy="111" r="6" fill="var(--illu-encre)" />
+      <circle cx="121" cy="108" r="2" fill="var(--illu-blanc)" />
+      <circle cx="163" cy="108" r="2" fill="var(--illu-blanc)" />
+      <ellipse cx="103" cy="130" rx="9" ry="6" fill="var(--illu-joue)" />
+      <ellipse cx="177" cy="130" rx="9" ry="6" fill="var(--illu-joue)" />
+      <path
+        d="M130 138 Q135 131 140 138 T150 138"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="3.5"
+        stroke-linecap="round"
+      />
+      <path
+        d="M106 91 L128 85"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="3.5"
+        stroke-linecap="round"
+      />
+      <path
+        d="M152 85 L174 91"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="3.5"
+        stroke-linecap="round"
+      />
+      <ellipse cx="118" cy="168" rx="14" ry="6" fill="var(--illu-corail-ombre)" />
+      <ellipse cx="162" cy="168" rx="14" ry="6" fill="var(--illu-corail-ombre)" />
+    </g>
+    <path d="M204 70 Q216 90 204 98 Q192 90 204 70 Z" fill="var(--illu-menthe-ombre)" />
+    <path d="M202 68 Q214 88 202 96 Q190 88 202 68 Z" fill="var(--illu-menthe)" />
+    <rect x="217" y="151" width="34" height="34" rx="9" fill="var(--illu-creme-ombre)" />
+    <rect x="215" y="149" width="34" height="34" rx="9" fill="var(--illu-creme)" />
+    <circle cx="224" cy="158" r="3.5" fill="var(--illu-encre)" />
+    <circle cx="240" cy="158" r="3.5" fill="var(--illu-encre)" />
+    <circle cx="232" cy="166" r="3.5" fill="var(--illu-encre)" />
+    <circle cx="224" cy="174" r="3.5" fill="var(--illu-encre)" />
+    <circle cx="240" cy="174" r="3.5" fill="var(--illu-encre)" />
+  </svg></div></div></div></div><div><p class="legende">Salle introuvable</p><div class="telephone"><div class="scene"><!-- Decor de fond tres discret : la table, la lampe, un de et un pion. Jamais de texte dedans. -->
+  <svg
+    xmlns="http://www.w3.org/2000/svg"
+    viewBox="0 0 400 240"
+    aria-hidden="true"
+    focusable="false"
+    preserveAspectRatio="xMidYMax slice"
+  >
+    <ellipse cx="206" cy="124" rx="190" ry="104" fill="var(--illu-halo-ombre)" />
+    <ellipse cx="200" cy="118" rx="190" ry="104" fill="var(--illu-halo)" />
+    <ellipse cx="200" cy="214" rx="196" ry="30" fill="var(--illu-bois-ombre)" />
+    <ellipse cx="200" cy="208" rx="196" ry="30" fill="var(--illu-bois)" />
+    <ellipse cx="200" cy="204" rx="100" ry="15" fill="var(--illu-lumiere)" />
+    <line
+      x1="200"
+      y1="0"
+      x2="200"
+      y2="30"
+      stroke="currentColor"
+      stroke-width="3"
+      stroke-linecap="round"
+    />
+    <path d="M166 74 Q166 34 204 32 Q242 34 242 74 Z" fill="var(--illu-ambre-ombre)" />
+    <path d="M162 70 Q162 30 200 28 Q238 30 238 70 Z" fill="var(--illu-ambre)" />
+    <ellipse cx="200" cy="72" rx="20" ry="6" fill="var(--illu-lumiere)" />
+    <rect x="84" y="170" width="44" height="44" rx="12" fill="var(--illu-creme-ombre)" />
+    <rect x="80" y="166" width="44" height="44" rx="12" fill="var(--illu-halo)" />
+    <circle cx="94" cy="180" r="4.5" fill="var(--illu-bois-ombre)" />
+    <circle cx="110" cy="196" r="4.5" fill="var(--illu-bois-ombre)" />
+    <path d="M286 212 Q286 184 312 170 Q338 184 338 212 Z" fill="var(--illu-creme-ombre)" />
+    <circle cx="312" cy="152" r="17" fill="var(--illu-creme-ombre)" />
+  </svg></div><div class="ecran">
+      <div class="hero"><svg
+    xmlns="http://www.w3.org/2000/svg"
+    viewBox="0 0 280 220"
+    aria-hidden="true"
+    focusable="false"
+  >
+    <ellipse cx="146" cy="118" rx="122" ry="94" fill="var(--illu-halo-ombre)" />
+    <ellipse cx="140" cy="112" rx="122" ry="94" fill="var(--illu-halo)" />
+    <ellipse cx="140" cy="188" rx="124" ry="26" fill="var(--illu-bois-ombre)" />
+    <ellipse cx="140" cy="183" rx="124" ry="26" fill="var(--illu-bois)" />
+    <ellipse cx="140" cy="181" rx="72" ry="13" fill="var(--illu-lumiere)" />
+    <rect x="186" y="48" width="76" height="134" rx="10" fill="var(--illu-bois-ombre)" />
+    <rect x="194" y="56" width="60" height="126" rx="5" fill="var(--illu-indigo-ombre)" />
+    <path d="M194 56 L222 66 L222 174 L194 182 Z" fill="var(--illu-bois)" />
+    <circle cx="214" cy="120" r="3.5" fill="var(--illu-ambre)" />
+    <ellipse cx="108" cy="173" rx="58" ry="8" fill="var(--illu-encre)" opacity="0.16" />
+    <g transform="translate(-32 0)">
+      <rect x="94" y="70" width="100" height="100" rx="28" fill="var(--illu-corail-ombre)" />
+      <rect x="90" y="66" width="100" height="100" rx="28" fill="var(--illu-corail)" />
+      <ellipse
+        cx="112"
+        cy="86"
+        rx="13"
+        ry="7"
+        transform="rotate(-35 112 86)"
+        fill="var(--illu-corail-lumiere)"
+      />
+      <ellipse cx="119" cy="108" rx="11" ry="14" fill="var(--illu-blanc)" />
+      <ellipse cx="161" cy="108" rx="11" ry="14" fill="var(--illu-blanc)" />
+      <circle cx="123" cy="111" r="6" fill="var(--illu-encre)" />
+      <circle cx="165" cy="111" r="6" fill="var(--illu-encre)" />
+      <circle cx="125" cy="108" r="2" fill="var(--illu-blanc)" />
+      <circle cx="167" cy="108" r="2" fill="var(--illu-blanc)" />
+      <ellipse cx="103" cy="130" rx="9" ry="6" fill="var(--illu-joue)" />
+      <ellipse cx="177" cy="130" rx="9" ry="6" fill="var(--illu-joue)" />
+      <path
+        d="M131 134 Q140 140 149 134"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="3.5"
+        stroke-linecap="round"
+      />
+      <ellipse cx="118" cy="168" rx="14" ry="6" fill="var(--illu-corail-ombre)" />
+      <ellipse cx="162" cy="168" rx="14" ry="6" fill="var(--illu-corail-ombre)" />
+    </g>
+    <rect
+      x="-3.5"
+      y="0"
+      width="7"
+      height="24"
+      rx="3.5"
+      transform="translate(172 144) rotate(-42)"
+      fill="var(--illu-bois-ombre)"
+    />
+    <circle cx="156" cy="124" r="25" fill="var(--illu-bois-ombre)" />
+    <circle cx="156" cy="124" r="19" fill="var(--illu-creme)" />
+    <ellipse
+      cx="149"
+      cy="117"
+      rx="6"
+      ry="3.5"
+      transform="rotate(-35 149 117)"
+      fill="var(--illu-blanc)"
+    />
+  </svg></div>
+      <h1>Cette salle n’existe pas ou n’existe plus.</h1>
+      <p class="doux">Ton pseudo est gardé. Vérifie le code ou crée ta salle.</p>
+      <button class="primaire">Créer une salle</button>
+      <button class="secondaire">Retour à l’accueil</button></div></div></div></div><h2 class="legende" style="margin:12px 0 4px">Thème sombre</h2><div class="rangee" data-theme="sombre"><div><p class="legende">Premier passage (lien d’invitation)</p><div class="telephone"><div class="scene"><!-- Decor de fond tres discret : la table, la lampe, un de et un pion. Jamais de texte dedans. -->
+  <svg
+    xmlns="http://www.w3.org/2000/svg"
+    viewBox="0 0 400 240"
+    aria-hidden="true"
+    focusable="false"
+    preserveAspectRatio="xMidYMax slice"
+  >
+    <ellipse cx="206" cy="124" rx="190" ry="104" fill="var(--illu-halo-ombre)" />
+    <ellipse cx="200" cy="118" rx="190" ry="104" fill="var(--illu-halo)" />
+    <ellipse cx="200" cy="214" rx="196" ry="30" fill="var(--illu-bois-ombre)" />
+    <ellipse cx="200" cy="208" rx="196" ry="30" fill="var(--illu-bois)" />
+    <ellipse cx="200" cy="204" rx="100" ry="15" fill="var(--illu-lumiere)" />
+    <line
+      x1="200"
+      y1="0"
+      x2="200"
+      y2="30"
+      stroke="currentColor"
+      stroke-width="3"
+      stroke-linecap="round"
+    />
+    <path d="M166 74 Q166 34 204 32 Q242 34 242 74 Z" fill="var(--illu-ambre-ombre)" />
+    <path d="M162 70 Q162 30 200 28 Q238 30 238 70 Z" fill="var(--illu-ambre)" />
+    <ellipse cx="200" cy="72" rx="20" ry="6" fill="var(--illu-lumiere)" />
+    <rect x="84" y="170" width="44" height="44" rx="12" fill="var(--illu-creme-ombre)" />
+    <rect x="80" y="166" width="44" height="44" rx="12" fill="var(--illu-halo)" />
+    <circle cx="94" cy="180" r="4.5" fill="var(--illu-bois-ombre)" />
+    <circle cx="110" cy="196" r="4.5" fill="var(--illu-bois-ombre)" />
+    <path d="M286 212 Q286 184 312 170 Q338 184 338 212 Z" fill="var(--illu-creme-ombre)" />
+    <circle cx="312" cy="152" r="17" fill="var(--illu-creme-ombre)" />
+  </svg></div><div class="ecran">
+      <div class="hero"><svg
+    xmlns="http://www.w3.org/2000/svg"
+    viewBox="0 0 280 220"
+    aria-hidden="true"
+    focusable="false"
+  >
+    <ellipse cx="146" cy="118" rx="122" ry="94" fill="var(--illu-halo-ombre)" />
+    <ellipse cx="140" cy="112" rx="122" ry="94" fill="var(--illu-halo)" />
+    <ellipse cx="140" cy="188" rx="124" ry="26" fill="var(--illu-bois-ombre)" />
+    <ellipse cx="140" cy="183" rx="124" ry="26" fill="var(--illu-bois)" />
+    <ellipse cx="140" cy="181" rx="72" ry="13" fill="var(--illu-lumiere)" />
+    <line
+      x1="140"
+      y1="0"
+      x2="140"
+      y2="24"
+      stroke="currentColor"
+      stroke-width="3"
+      stroke-linecap="round"
+    />
+    <path d="M111 56 Q111 28 143 26 Q175 28 175 56 Z" fill="var(--illu-ambre-ombre)" />
+    <path d="M108 53 Q108 25 140 23 Q172 25 172 53 Z" fill="var(--illu-ambre)" />
+    <ellipse cx="140" cy="55" rx="15" ry="5" fill="var(--illu-lumiere)" />
+    <ellipse cx="140" cy="173" rx="58" ry="8" fill="var(--illu-encre)" opacity="0.16" />
+    <rect x="94" y="70" width="100" height="100" rx="28" fill="var(--illu-corail-ombre)" />
+    <rect x="90" y="66" width="100" height="100" rx="28" fill="var(--illu-corail)" />
+    <ellipse
+      cx="112"
+      cy="86"
+      rx="13"
+      ry="7"
+      transform="rotate(-35 112 86)"
+      fill="var(--illu-corail-lumiere)"
+    />
+    <ellipse cx="119" cy="108" rx="11" ry="14" fill="var(--illu-blanc)" />
+    <ellipse cx="161" cy="108" rx="11" ry="14" fill="var(--illu-blanc)" />
+    <circle cx="119" cy="111" r="6" fill="var(--illu-encre)" />
+    <circle cx="161" cy="111" r="6" fill="var(--illu-encre)" />
+    <circle cx="121" cy="108" r="2" fill="var(--illu-blanc)" />
+    <circle cx="163" cy="108" r="2" fill="var(--illu-blanc)" />
+    <ellipse cx="103" cy="130" rx="9" ry="6" fill="var(--illu-joue)" />
+    <ellipse cx="177" cy="130" rx="9" ry="6" fill="var(--illu-joue)" />
+    <path
+      d="M131 133 Q140 143 149 133"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="3.5"
+      stroke-linecap="round"
+    />
+    <ellipse cx="118" cy="168" rx="14" ry="6" fill="var(--illu-corail-ombre)" />
+    <ellipse cx="162" cy="168" rx="14" ry="6" fill="var(--illu-corail-ombre)" />
+    <rect x="41" y="149" width="34" height="34" rx="9" fill="var(--illu-creme-ombre)" />
+    <rect x="39" y="147" width="34" height="34" rx="9" fill="var(--illu-creme)" />
+    <circle cx="48" cy="156" r="3.5" fill="var(--illu-encre)" />
+    <circle cx="64" cy="156" r="3.5" fill="var(--illu-encre)" />
+    <circle cx="56" cy="164" r="3.5" fill="var(--illu-encre)" />
+    <circle cx="48" cy="172" r="3.5" fill="var(--illu-encre)" />
+    <circle cx="64" cy="172" r="3.5" fill="var(--illu-encre)" />
+    <g transform="translate(208 156) rotate(-14)">
+      <rect x="-14" y="-22" width="32" height="46" rx="6" fill="var(--illu-creme-ombre)" />
+      <rect x="-16" y="-24" width="32" height="46" rx="6" fill="var(--illu-creme)" />
+      <path d="M0 -10 L7 0 L0 10 L-7 0 Z" fill="var(--illu-corail)" />
+    </g>
+    <g transform="translate(232 162) rotate(10)">
+      <rect x="-14" y="-22" width="32" height="46" rx="6" fill="var(--illu-creme-ombre)" />
+      <rect x="-16" y="-24" width="32" height="46" rx="6" fill="var(--illu-creme)" />
+      <circle cx="0" cy="0" r="7" fill="var(--illu-ambre)" />
+    </g>
+  </svg></div>
+      <h1>Choisis ton pseudo</h1>
+      <p class="doux">Tu es invité dans la salle K7M2QX.</p>
+      <label>Ton pseudo<input value="" placeholder="" /></label>
+      <button class="primaire">Rejoindre la salle</button></div></div></div><div><p class="legende">Accueil (joueur connu)</p><div class="telephone"><div class="scene"><!-- Decor de fond tres discret : la table, la lampe, un de et un pion. Jamais de texte dedans. -->
+  <svg
+    xmlns="http://www.w3.org/2000/svg"
+    viewBox="0 0 400 240"
+    aria-hidden="true"
+    focusable="false"
+    preserveAspectRatio="xMidYMax slice"
+  >
+    <ellipse cx="206" cy="124" rx="190" ry="104" fill="var(--illu-halo-ombre)" />
+    <ellipse cx="200" cy="118" rx="190" ry="104" fill="var(--illu-halo)" />
+    <ellipse cx="200" cy="214" rx="196" ry="30" fill="var(--illu-bois-ombre)" />
+    <ellipse cx="200" cy="208" rx="196" ry="30" fill="var(--illu-bois)" />
+    <ellipse cx="200" cy="204" rx="100" ry="15" fill="var(--illu-lumiere)" />
+    <line
+      x1="200"
+      y1="0"
+      x2="200"
+      y2="30"
+      stroke="currentColor"
+      stroke-width="3"
+      stroke-linecap="round"
+    />
+    <path d="M166 74 Q166 34 204 32 Q242 34 242 74 Z" fill="var(--illu-ambre-ombre)" />
+    <path d="M162 70 Q162 30 200 28 Q238 30 238 70 Z" fill="var(--illu-ambre)" />
+    <ellipse cx="200" cy="72" rx="20" ry="6" fill="var(--illu-lumiere)" />
+    <rect x="84" y="170" width="44" height="44" rx="12" fill="var(--illu-creme-ombre)" />
+    <rect x="80" y="166" width="44" height="44" rx="12" fill="var(--illu-halo)" />
+    <circle cx="94" cy="180" r="4.5" fill="var(--illu-bois-ombre)" />
+    <circle cx="110" cy="196" r="4.5" fill="var(--illu-bois-ombre)" />
+    <path d="M286 212 Q286 184 312 170 Q338 184 338 212 Z" fill="var(--illu-creme-ombre)" />
+    <circle cx="312" cy="152" r="17" fill="var(--illu-creme-ombre)" />
+  </svg></div><div class="ecran">
+      <div class="hero petit"><svg
+    xmlns="http://www.w3.org/2000/svg"
+    viewBox="0 0 280 220"
+    aria-hidden="true"
+    focusable="false"
+  >
+    <ellipse cx="146" cy="118" rx="122" ry="94" fill="var(--illu-halo-ombre)" />
+    <ellipse cx="140" cy="112" rx="122" ry="94" fill="var(--illu-halo)" />
+    <ellipse cx="140" cy="188" rx="124" ry="26" fill="var(--illu-bois-ombre)" />
+    <ellipse cx="140" cy="183" rx="124" ry="26" fill="var(--illu-bois)" />
+    <ellipse cx="140" cy="181" rx="72" ry="13" fill="var(--illu-lumiere)" />
+    <line
+      x1="140"
+      y1="0"
+      x2="140"
+      y2="24"
+      stroke="currentColor"
+      stroke-width="3"
+      stroke-linecap="round"
+    />
+    <path d="M111 56 Q111 28 143 26 Q175 28 175 56 Z" fill="var(--illu-ambre-ombre)" />
+    <path d="M108 53 Q108 25 140 23 Q172 25 172 53 Z" fill="var(--illu-ambre)" />
+    <ellipse cx="140" cy="55" rx="15" ry="5" fill="var(--illu-lumiere)" />
+    <ellipse cx="140" cy="173" rx="58" ry="8" fill="var(--illu-encre)" opacity="0.16" />
+    <rect x="94" y="70" width="100" height="100" rx="28" fill="var(--illu-corail-ombre)" />
+    <rect x="90" y="66" width="100" height="100" rx="28" fill="var(--illu-corail)" />
+    <ellipse
+      cx="112"
+      cy="86"
+      rx="13"
+      ry="7"
+      transform="rotate(-35 112 86)"
+      fill="var(--illu-corail-lumiere)"
+    />
+    <ellipse cx="119" cy="108" rx="11" ry="14" fill="var(--illu-blanc)" />
+    <ellipse cx="161" cy="108" rx="11" ry="14" fill="var(--illu-blanc)" />
+    <circle cx="119" cy="111" r="6" fill="var(--illu-encre)" />
+    <circle cx="161" cy="111" r="6" fill="var(--illu-encre)" />
+    <circle cx="121" cy="108" r="2" fill="var(--illu-blanc)" />
+    <circle cx="163" cy="108" r="2" fill="var(--illu-blanc)" />
+    <ellipse cx="103" cy="130" rx="9" ry="6" fill="var(--illu-joue)" />
+    <ellipse cx="177" cy="130" rx="9" ry="6" fill="var(--illu-joue)" />
+    <path
+      d="M131 133 Q140 143 149 133"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="3.5"
+      stroke-linecap="round"
+    />
+    <ellipse cx="118" cy="168" rx="14" ry="6" fill="var(--illu-corail-ombre)" />
+    <ellipse cx="162" cy="168" rx="14" ry="6" fill="var(--illu-corail-ombre)" />
+    <rect x="41" y="149" width="34" height="34" rx="9" fill="var(--illu-creme-ombre)" />
+    <rect x="39" y="147" width="34" height="34" rx="9" fill="var(--illu-creme)" />
+    <circle cx="48" cy="156" r="3.5" fill="var(--illu-encre)" />
+    <circle cx="64" cy="156" r="3.5" fill="var(--illu-encre)" />
+    <circle cx="56" cy="164" r="3.5" fill="var(--illu-encre)" />
+    <circle cx="48" cy="172" r="3.5" fill="var(--illu-encre)" />
+    <circle cx="64" cy="172" r="3.5" fill="var(--illu-encre)" />
+    <g transform="translate(208 156) rotate(-14)">
+      <rect x="-14" y="-22" width="32" height="46" rx="6" fill="var(--illu-creme-ombre)" />
+      <rect x="-16" y="-24" width="32" height="46" rx="6" fill="var(--illu-creme)" />
+      <path d="M0 -10 L7 0 L0 10 L-7 0 Z" fill="var(--illu-corail)" />
+    </g>
+    <g transform="translate(232 162) rotate(10)">
+      <rect x="-14" y="-22" width="32" height="46" rx="6" fill="var(--illu-creme-ombre)" />
+      <rect x="-16" y="-24" width="32" height="46" rx="6" fill="var(--illu-creme)" />
+      <circle cx="0" cy="0" r="7" fill="var(--illu-ambre)" />
+    </g>
+  </svg></div>
+      <h1>Salut <bdi>Léa</bdi></h1>
+      <button class="primaire">Créer une salle</button>
+      <p class="ou">ou</p>
+      <label>Code de la salle<input value="K7M" /></label>
+      <button class="secondaire">Rejoindre</button></div></div></div><div><p class="legende">Salle (seule)</p><div class="telephone"><div class="scene"><!-- Decor de fond tres discret : la table, la lampe, un de et un pion. Jamais de texte dedans. -->
+  <svg
+    xmlns="http://www.w3.org/2000/svg"
+    viewBox="0 0 400 240"
+    aria-hidden="true"
+    focusable="false"
+    preserveAspectRatio="xMidYMax slice"
+  >
+    <ellipse cx="206" cy="124" rx="190" ry="104" fill="var(--illu-halo-ombre)" />
+    <ellipse cx="200" cy="118" rx="190" ry="104" fill="var(--illu-halo)" />
+    <ellipse cx="200" cy="214" rx="196" ry="30" fill="var(--illu-bois-ombre)" />
+    <ellipse cx="200" cy="208" rx="196" ry="30" fill="var(--illu-bois)" />
+    <ellipse cx="200" cy="204" rx="100" ry="15" fill="var(--illu-lumiere)" />
+    <line
+      x1="200"
+      y1="0"
+      x2="200"
+      y2="30"
+      stroke="currentColor"
+      stroke-width="3"
+      stroke-linecap="round"
+    />
+    <path d="M166 74 Q166 34 204 32 Q242 34 242 74 Z" fill="var(--illu-ambre-ombre)" />
+    <path d="M162 70 Q162 30 200 28 Q238 30 238 70 Z" fill="var(--illu-ambre)" />
+    <ellipse cx="200" cy="72" rx="20" ry="6" fill="var(--illu-lumiere)" />
+    <rect x="84" y="170" width="44" height="44" rx="12" fill="var(--illu-creme-ombre)" />
+    <rect x="80" y="166" width="44" height="44" rx="12" fill="var(--illu-halo)" />
+    <circle cx="94" cy="180" r="4.5" fill="var(--illu-bois-ombre)" />
+    <circle cx="110" cy="196" r="4.5" fill="var(--illu-bois-ombre)" />
+    <path d="M286 212 Q286 184 312 170 Q338 184 338 212 Z" fill="var(--illu-creme-ombre)" />
+    <circle cx="312" cy="152" r="17" fill="var(--illu-creme-ombre)" />
+  </svg></div><div class="ecran">
+      <p class="doux">Salle</p>
+      <h1 class="code">K7M2QX</h1>
+      <button class="primaire">Inviter</button>
+      <button class="secondaire">Copier le lien</button>
+      <p class="doux">1 joueur sur 8</p>
+      <ul class="joueurs"><li><span class="pion" style="--pion:var(--illu-menthe);--pion-ombre:var(--illu-menthe-ombre)"><!-- La couleur du pion vient de --pion / --pion-ombre (posees par le parent), menthe par defaut. -->
+  <svg
+    xmlns="http://www.w3.org/2000/svg"
+    viewBox="0 0 120 120"
+    aria-hidden="true"
+    focusable="false"
+  >
+    <ellipse cx="60" cy="106" rx="36" ry="5" fill="var(--illu-encre)" opacity="0.16" />
+    <ellipse cx="62" cy="94" rx="34" ry="10" fill="var(--pion-ombre, var(--illu-menthe-ombre))" />
+    <path
+      d="M65 94 Q65 64 62 52 Q91 64 91 94 Z"
+      fill="var(--pion-ombre, var(--illu-menthe-ombre))"
+    />
+    <circle cx="62" cy="36" r="17" fill="var(--pion-ombre, var(--illu-menthe-ombre))" />
+    <ellipse cx="60" cy="91" rx="34" ry="10" fill="var(--pion, var(--illu-menthe))" />
+    <path d="M32 91 Q32 62 60 48 Q88 62 88 91 Z" fill="var(--pion, var(--illu-menthe))" />
+    <circle cx="60" cy="34" r="17" fill="var(--pion, var(--illu-menthe))" />
+    <ellipse
+      cx="53"
+      cy="28"
+      rx="6"
+      ry="4"
+      transform="rotate(-35 53 28)"
+      fill="var(--illu-blanc)"
+      opacity="0.55"
+    />
+  </svg></span><bdi>Léa</bdi><span class="etiquette">Hôte</span><span class="etiquette">toi</span></li></ul>
+      <div class="hero petit"><svg
+    xmlns="http://www.w3.org/2000/svg"
+    viewBox="0 0 280 220"
+    aria-hidden="true"
+    focusable="false"
+  >
+    <ellipse cx="146" cy="118" rx="122" ry="94" fill="var(--illu-halo-ombre)" />
+    <ellipse cx="140" cy="112" rx="122" ry="94" fill="var(--illu-halo)" />
+    <ellipse cx="140" cy="188" rx="124" ry="26" fill="var(--illu-bois-ombre)" />
+    <ellipse cx="140" cy="183" rx="124" ry="26" fill="var(--illu-bois)" />
+    <ellipse cx="140" cy="181" rx="72" ry="13" fill="var(--illu-lumiere)" />
+    <ellipse cx="106" cy="173" rx="58" ry="8" fill="var(--illu-encre)" opacity="0.16" />
+    <g transform="translate(-34 0)">
+      <rect x="94" y="70" width="100" height="100" rx="28" fill="var(--illu-corail-ombre)" />
+      <rect x="90" y="66" width="100" height="100" rx="28" fill="var(--illu-corail)" />
+      <ellipse
+        cx="112"
+        cy="86"
+        rx="13"
+        ry="7"
+        transform="rotate(-35 112 86)"
+        fill="var(--illu-corail-lumiere)"
+      />
+      <ellipse cx="119" cy="108" rx="11" ry="14" fill="var(--illu-blanc)" />
+      <ellipse cx="161" cy="108" rx="11" ry="14" fill="var(--illu-blanc)" />
+      <circle cx="122" cy="111" r="6" fill="var(--illu-encre)" />
+      <circle cx="164" cy="111" r="6" fill="var(--illu-encre)" />
+      <circle cx="124" cy="108" r="2" fill="var(--illu-blanc)" />
+      <circle cx="166" cy="108" r="2" fill="var(--illu-blanc)" />
+      <ellipse cx="103" cy="130" rx="9" ry="6" fill="var(--illu-joue)" />
+      <ellipse cx="177" cy="130" rx="9" ry="6" fill="var(--illu-joue)" />
+      <path
+        d="M131 134 Q140 141 149 134"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="3.5"
+        stroke-linecap="round"
+      />
+      <ellipse cx="118" cy="168" rx="14" ry="6" fill="var(--illu-corail-ombre)" />
+      <ellipse cx="162" cy="168" rx="14" ry="6" fill="var(--illu-corail-ombre)" />
+    </g>
+    <g transform="translate(196 178) scale(1)">
+      <ellipse cx="0" cy="2" rx="17" ry="5" fill="var(--illu-halo-ombre)" />
+      <path d="M-15 0 Q-15 -20 0 -32 Q15 -20 15 0 Z" fill="var(--illu-creme-ombre)" />
+      <path d="M-17 -2 Q-17 -22 -3 -34 Q11 -22 11 -2 Z" fill="var(--illu-creme)" />
+      <circle cx="0" cy="-42" r="11" fill="var(--illu-creme-ombre)" />
+      <circle cx="-2" cy="-44" r="10" fill="var(--illu-creme)" />
+    </g>
+    <g transform="translate(226 178) scale(0.88)">
+      <ellipse cx="0" cy="2" rx="17" ry="5" fill="var(--illu-halo-ombre)" />
+      <path d="M-15 0 Q-15 -20 0 -32 Q15 -20 15 0 Z" fill="var(--illu-creme-ombre)" />
+      <path d="M-17 -2 Q-17 -22 -3 -34 Q11 -22 11 -2 Z" fill="var(--illu-creme)" />
+      <circle cx="0" cy="-42" r="11" fill="var(--illu-creme-ombre)" />
+      <circle cx="-2" cy="-44" r="10" fill="var(--illu-creme)" />
+    </g>
+    <g transform="translate(256 178) scale(0.76)">
+      <ellipse cx="0" cy="2" rx="17" ry="5" fill="var(--illu-halo-ombre)" />
+      <path d="M-15 0 Q-15 -20 0 -32 Q15 -20 15 0 Z" fill="var(--illu-creme-ombre)" />
+      <path d="M-17 -2 Q-17 -22 -3 -34 Q11 -22 11 -2 Z" fill="var(--illu-creme)" />
+      <circle cx="0" cy="-42" r="11" fill="var(--illu-creme-ombre)" />
+      <circle cx="-2" cy="-44" r="10" fill="var(--illu-creme)" />
+    </g>
+  </svg></div>
+      <p class="centre">On attend tes amis.</p>
+      <p class="doux centre petit-texte">Salle ouverte jusqu’à 22 h 30</p>
+      <button class="discret">Quitter la salle</button></div></div></div><div><p class="legende">Salle (à plusieurs)</p><div class="telephone"><div class="scene"><!-- Decor de fond tres discret : la table, la lampe, un de et un pion. Jamais de texte dedans. -->
+  <svg
+    xmlns="http://www.w3.org/2000/svg"
+    viewBox="0 0 400 240"
+    aria-hidden="true"
+    focusable="false"
+    preserveAspectRatio="xMidYMax slice"
+  >
+    <ellipse cx="206" cy="124" rx="190" ry="104" fill="var(--illu-halo-ombre)" />
+    <ellipse cx="200" cy="118" rx="190" ry="104" fill="var(--illu-halo)" />
+    <ellipse cx="200" cy="214" rx="196" ry="30" fill="var(--illu-bois-ombre)" />
+    <ellipse cx="200" cy="208" rx="196" ry="30" fill="var(--illu-bois)" />
+    <ellipse cx="200" cy="204" rx="100" ry="15" fill="var(--illu-lumiere)" />
+    <line
+      x1="200"
+      y1="0"
+      x2="200"
+      y2="30"
+      stroke="currentColor"
+      stroke-width="3"
+      stroke-linecap="round"
+    />
+    <path d="M166 74 Q166 34 204 32 Q242 34 242 74 Z" fill="var(--illu-ambre-ombre)" />
+    <path d="M162 70 Q162 30 200 28 Q238 30 238 70 Z" fill="var(--illu-ambre)" />
+    <ellipse cx="200" cy="72" rx="20" ry="6" fill="var(--illu-lumiere)" />
+    <rect x="84" y="170" width="44" height="44" rx="12" fill="var(--illu-creme-ombre)" />
+    <rect x="80" y="166" width="44" height="44" rx="12" fill="var(--illu-halo)" />
+    <circle cx="94" cy="180" r="4.5" fill="var(--illu-bois-ombre)" />
+    <circle cx="110" cy="196" r="4.5" fill="var(--illu-bois-ombre)" />
+    <path d="M286 212 Q286 184 312 170 Q338 184 338 212 Z" fill="var(--illu-creme-ombre)" />
+    <circle cx="312" cy="152" r="17" fill="var(--illu-creme-ombre)" />
+  </svg></div><div class="ecran">
+      <p class="doux">Salle</p>
+      <h1 class="code">K7M2QX</h1>
+      <button class="primaire">Inviter</button>
+      <button class="secondaire">Copier le lien</button>
+      <p class="doux">4 joueurs sur 8</p>
+      <ul class="joueurs">
+        <li><span class="pion" style="--pion:var(--illu-menthe);--pion-ombre:var(--illu-menthe-ombre)"><!-- La couleur du pion vient de --pion / --pion-ombre (posees par le parent), menthe par defaut. -->
+  <svg
+    xmlns="http://www.w3.org/2000/svg"
+    viewBox="0 0 120 120"
+    aria-hidden="true"
+    focusable="false"
+  >
+    <ellipse cx="60" cy="106" rx="36" ry="5" fill="var(--illu-encre)" opacity="0.16" />
+    <ellipse cx="62" cy="94" rx="34" ry="10" fill="var(--pion-ombre, var(--illu-menthe-ombre))" />
+    <path
+      d="M65 94 Q65 64 62 52 Q91 64 91 94 Z"
+      fill="var(--pion-ombre, var(--illu-menthe-ombre))"
+    />
+    <circle cx="62" cy="36" r="17" fill="var(--pion-ombre, var(--illu-menthe-ombre))" />
+    <ellipse cx="60" cy="91" rx="34" ry="10" fill="var(--pion, var(--illu-menthe))" />
+    <path d="M32 91 Q32 62 60 48 Q88 62 88 91 Z" fill="var(--pion, var(--illu-menthe))" />
+    <circle cx="60" cy="34" r="17" fill="var(--pion, var(--illu-menthe))" />
+    <ellipse
+      cx="53"
+      cy="28"
+      rx="6"
+      ry="4"
+      transform="rotate(-35 53 28)"
+      fill="var(--illu-blanc)"
+      opacity="0.55"
+    />
+  </svg></span><bdi>Léa</bdi><span class="etiquette">Hôte</span></li>
+        <li><span class="pion" style="--pion:var(--illu-corail);--pion-ombre:var(--illu-corail-ombre)"><!-- La couleur du pion vient de --pion / --pion-ombre (posees par le parent), menthe par defaut. -->
+  <svg
+    xmlns="http://www.w3.org/2000/svg"
+    viewBox="0 0 120 120"
+    aria-hidden="true"
+    focusable="false"
+  >
+    <ellipse cx="60" cy="106" rx="36" ry="5" fill="var(--illu-encre)" opacity="0.16" />
+    <ellipse cx="62" cy="94" rx="34" ry="10" fill="var(--pion-ombre, var(--illu-menthe-ombre))" />
+    <path
+      d="M65 94 Q65 64 62 52 Q91 64 91 94 Z"
+      fill="var(--pion-ombre, var(--illu-menthe-ombre))"
+    />
+    <circle cx="62" cy="36" r="17" fill="var(--pion-ombre, var(--illu-menthe-ombre))" />
+    <ellipse cx="60" cy="91" rx="34" ry="10" fill="var(--pion, var(--illu-menthe))" />
+    <path d="M32 91 Q32 62 60 48 Q88 62 88 91 Z" fill="var(--pion, var(--illu-menthe))" />
+    <circle cx="60" cy="34" r="17" fill="var(--pion, var(--illu-menthe))" />
+    <ellipse
+      cx="53"
+      cy="28"
+      rx="6"
+      ry="4"
+      transform="rotate(-35 53 28)"
+      fill="var(--illu-blanc)"
+      opacity="0.55"
+    />
+  </svg></span><bdi>Tom</bdi><span class="etiquette">toi</span></li>
+        <li><span class="pion" style="--pion:var(--illu-ambre);--pion-ombre:var(--illu-ambre-ombre)"><!-- La couleur du pion vient de --pion / --pion-ombre (posees par le parent), menthe par defaut. -->
+  <svg
+    xmlns="http://www.w3.org/2000/svg"
+    viewBox="0 0 120 120"
+    aria-hidden="true"
+    focusable="false"
+  >
+    <ellipse cx="60" cy="106" rx="36" ry="5" fill="var(--illu-encre)" opacity="0.16" />
+    <ellipse cx="62" cy="94" rx="34" ry="10" fill="var(--pion-ombre, var(--illu-menthe-ombre))" />
+    <path
+      d="M65 94 Q65 64 62 52 Q91 64 91 94 Z"
+      fill="var(--pion-ombre, var(--illu-menthe-ombre))"
+    />
+    <circle cx="62" cy="36" r="17" fill="var(--pion-ombre, var(--illu-menthe-ombre))" />
+    <ellipse cx="60" cy="91" rx="34" ry="10" fill="var(--pion, var(--illu-menthe))" />
+    <path d="M32 91 Q32 62 60 48 Q88 62 88 91 Z" fill="var(--pion, var(--illu-menthe))" />
+    <circle cx="60" cy="34" r="17" fill="var(--pion, var(--illu-menthe))" />
+    <ellipse
+      cx="53"
+      cy="28"
+      rx="6"
+      ry="4"
+      transform="rotate(-35 53 28)"
+      fill="var(--illu-blanc)"
+      opacity="0.55"
+    />
+  </svg></span><bdi>Inès</bdi></li>
+        <li><span class="pion" style="--pion:var(--illu-indigo);--pion-ombre:var(--illu-indigo-ombre)"><!-- La couleur du pion vient de --pion / --pion-ombre (posees par le parent), menthe par defaut. -->
+  <svg
+    xmlns="http://www.w3.org/2000/svg"
+    viewBox="0 0 120 120"
+    aria-hidden="true"
+    focusable="false"
+  >
+    <ellipse cx="60" cy="106" rx="36" ry="5" fill="var(--illu-encre)" opacity="0.16" />
+    <ellipse cx="62" cy="94" rx="34" ry="10" fill="var(--pion-ombre, var(--illu-menthe-ombre))" />
+    <path
+      d="M65 94 Q65 64 62 52 Q91 64 91 94 Z"
+      fill="var(--pion-ombre, var(--illu-menthe-ombre))"
+    />
+    <circle cx="62" cy="36" r="17" fill="var(--pion-ombre, var(--illu-menthe-ombre))" />
+    <ellipse cx="60" cy="91" rx="34" ry="10" fill="var(--pion, var(--illu-menthe))" />
+    <path d="M32 91 Q32 62 60 48 Q88 62 88 91 Z" fill="var(--pion, var(--illu-menthe))" />
+    <circle cx="60" cy="34" r="17" fill="var(--pion, var(--illu-menthe))" />
+    <ellipse
+      cx="53"
+      cy="28"
+      rx="6"
+      ry="4"
+      transform="rotate(-35 53 28)"
+      fill="var(--illu-blanc)"
+      opacity="0.55"
+    />
+  </svg></span><bdi>Maxime-Alexandre de la Tour</bdi></li>
+      </ul>
+      <p class="doux centre petit-texte">Salle ouverte jusqu’à 22 h 30</p>
+      <button class="discret">Quitter la salle</button></div></div></div><div><p class="legende">Erreur : salle pleine</p><div class="telephone"><div class="scene"><!-- Decor de fond tres discret : la table, la lampe, un de et un pion. Jamais de texte dedans. -->
+  <svg
+    xmlns="http://www.w3.org/2000/svg"
+    viewBox="0 0 400 240"
+    aria-hidden="true"
+    focusable="false"
+    preserveAspectRatio="xMidYMax slice"
+  >
+    <ellipse cx="206" cy="124" rx="190" ry="104" fill="var(--illu-halo-ombre)" />
+    <ellipse cx="200" cy="118" rx="190" ry="104" fill="var(--illu-halo)" />
+    <ellipse cx="200" cy="214" rx="196" ry="30" fill="var(--illu-bois-ombre)" />
+    <ellipse cx="200" cy="208" rx="196" ry="30" fill="var(--illu-bois)" />
+    <ellipse cx="200" cy="204" rx="100" ry="15" fill="var(--illu-lumiere)" />
+    <line
+      x1="200"
+      y1="0"
+      x2="200"
+      y2="30"
+      stroke="currentColor"
+      stroke-width="3"
+      stroke-linecap="round"
+    />
+    <path d="M166 74 Q166 34 204 32 Q242 34 242 74 Z" fill="var(--illu-ambre-ombre)" />
+    <path d="M162 70 Q162 30 200 28 Q238 30 238 70 Z" fill="var(--illu-ambre)" />
+    <ellipse cx="200" cy="72" rx="20" ry="6" fill="var(--illu-lumiere)" />
+    <rect x="84" y="170" width="44" height="44" rx="12" fill="var(--illu-creme-ombre)" />
+    <rect x="80" y="166" width="44" height="44" rx="12" fill="var(--illu-halo)" />
+    <circle cx="94" cy="180" r="4.5" fill="var(--illu-bois-ombre)" />
+    <circle cx="110" cy="196" r="4.5" fill="var(--illu-bois-ombre)" />
+    <path d="M286 212 Q286 184 312 170 Q338 184 338 212 Z" fill="var(--illu-creme-ombre)" />
+    <circle cx="312" cy="152" r="17" fill="var(--illu-creme-ombre)" />
+  </svg></div><div class="ecran">
+      <section class="message" role="alert">
+        <p class="gras danger">La salle est déjà pleine.</p>
+        <p>Ton pseudo est gardé.</p>
+        <p>Réessaie quand quelqu’un part, ou crée ta salle.</p>
+        <button class="primaire">Créer ma salle</button>
+        <button class="secondaire">Retour à l’accueil</button>
+      </section>
+      <div class="hero petit"><svg
+    xmlns="http://www.w3.org/2000/svg"
+    viewBox="0 0 280 220"
+    aria-hidden="true"
+    focusable="false"
+  >
+    <ellipse cx="146" cy="118" rx="122" ry="94" fill="var(--illu-halo-ombre)" />
+    <ellipse cx="140" cy="112" rx="122" ry="94" fill="var(--illu-halo)" />
+    <ellipse cx="140" cy="188" rx="124" ry="26" fill="var(--illu-bois-ombre)" />
+    <ellipse cx="140" cy="183" rx="124" ry="26" fill="var(--illu-bois)" />
+    <ellipse cx="140" cy="181" rx="72" ry="13" fill="var(--illu-lumiere)" />
+    <ellipse cx="140" cy="173" rx="58" ry="8" fill="var(--illu-encre)" opacity="0.16" />
+    <g transform="rotate(-12 140 166)">
+      <rect x="94" y="70" width="100" height="100" rx="28" fill="var(--illu-corail-ombre)" />
+      <rect x="90" y="66" width="100" height="100" rx="28" fill="var(--illu-corail)" />
+      <ellipse
+        cx="112"
+        cy="86"
+        rx="13"
+        ry="7"
+        transform="rotate(-35 112 86)"
+        fill="var(--illu-corail-lumiere)"
+      />
+      <ellipse cx="119" cy="108" rx="11" ry="14" fill="var(--illu-blanc)" />
+      <ellipse cx="161" cy="108" rx="11" ry="14" fill="var(--illu-blanc)" />
+      <circle cx="119" cy="111" r="6" fill="var(--illu-encre)" />
+      <circle cx="161" cy="111" r="6" fill="var(--illu-encre)" />
+      <circle cx="121" cy="108" r="2" fill="var(--illu-blanc)" />
+      <circle cx="163" cy="108" r="2" fill="var(--illu-blanc)" />
+      <ellipse cx="103" cy="130" rx="9" ry="6" fill="var(--illu-joue)" />
+      <ellipse cx="177" cy="130" rx="9" ry="6" fill="var(--illu-joue)" />
+      <path
+        d="M130 138 Q135 131 140 138 T150 138"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="3.5"
+        stroke-linecap="round"
+      />
+      <path
+        d="M106 91 L128 85"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="3.5"
+        stroke-linecap="round"
+      />
+      <path
+        d="M152 85 L174 91"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="3.5"
+        stroke-linecap="round"
+      />
+      <ellipse cx="118" cy="168" rx="14" ry="6" fill="var(--illu-corail-ombre)" />
+      <ellipse cx="162" cy="168" rx="14" ry="6" fill="var(--illu-corail-ombre)" />
+    </g>
+    <path d="M204 70 Q216 90 204 98 Q192 90 204 70 Z" fill="var(--illu-menthe-ombre)" />
+    <path d="M202 68 Q214 88 202 96 Q190 88 202 68 Z" fill="var(--illu-menthe)" />
+    <rect x="217" y="151" width="34" height="34" rx="9" fill="var(--illu-creme-ombre)" />
+    <rect x="215" y="149" width="34" height="34" rx="9" fill="var(--illu-creme)" />
+    <circle cx="224" cy="158" r="3.5" fill="var(--illu-encre)" />
+    <circle cx="240" cy="158" r="3.5" fill="var(--illu-encre)" />
+    <circle cx="232" cy="166" r="3.5" fill="var(--illu-encre)" />
+    <circle cx="224" cy="174" r="3.5" fill="var(--illu-encre)" />
+    <circle cx="240" cy="174" r="3.5" fill="var(--illu-encre)" />
+  </svg></div></div></div></div><div><p class="legende">Salle introuvable</p><div class="telephone"><div class="scene"><!-- Decor de fond tres discret : la table, la lampe, un de et un pion. Jamais de texte dedans. -->
+  <svg
+    xmlns="http://www.w3.org/2000/svg"
+    viewBox="0 0 400 240"
+    aria-hidden="true"
+    focusable="false"
+    preserveAspectRatio="xMidYMax slice"
+  >
+    <ellipse cx="206" cy="124" rx="190" ry="104" fill="var(--illu-halo-ombre)" />
+    <ellipse cx="200" cy="118" rx="190" ry="104" fill="var(--illu-halo)" />
+    <ellipse cx="200" cy="214" rx="196" ry="30" fill="var(--illu-bois-ombre)" />
+    <ellipse cx="200" cy="208" rx="196" ry="30" fill="var(--illu-bois)" />
+    <ellipse cx="200" cy="204" rx="100" ry="15" fill="var(--illu-lumiere)" />
+    <line
+      x1="200"
+      y1="0"
+      x2="200"
+      y2="30"
+      stroke="currentColor"
+      stroke-width="3"
+      stroke-linecap="round"
+    />
+    <path d="M166 74 Q166 34 204 32 Q242 34 242 74 Z" fill="var(--illu-ambre-ombre)" />
+    <path d="M162 70 Q162 30 200 28 Q238 30 238 70 Z" fill="var(--illu-ambre)" />
+    <ellipse cx="200" cy="72" rx="20" ry="6" fill="var(--illu-lumiere)" />
+    <rect x="84" y="170" width="44" height="44" rx="12" fill="var(--illu-creme-ombre)" />
+    <rect x="80" y="166" width="44" height="44" rx="12" fill="var(--illu-halo)" />
+    <circle cx="94" cy="180" r="4.5" fill="var(--illu-bois-ombre)" />
+    <circle cx="110" cy="196" r="4.5" fill="var(--illu-bois-ombre)" />
+    <path d="M286 212 Q286 184 312 170 Q338 184 338 212 Z" fill="var(--illu-creme-ombre)" />
+    <circle cx="312" cy="152" r="17" fill="var(--illu-creme-ombre)" />
+  </svg></div><div class="ecran">
+      <div class="hero"><svg
+    xmlns="http://www.w3.org/2000/svg"
+    viewBox="0 0 280 220"
+    aria-hidden="true"
+    focusable="false"
+  >
+    <ellipse cx="146" cy="118" rx="122" ry="94" fill="var(--illu-halo-ombre)" />
+    <ellipse cx="140" cy="112" rx="122" ry="94" fill="var(--illu-halo)" />
+    <ellipse cx="140" cy="188" rx="124" ry="26" fill="var(--illu-bois-ombre)" />
+    <ellipse cx="140" cy="183" rx="124" ry="26" fill="var(--illu-bois)" />
+    <ellipse cx="140" cy="181" rx="72" ry="13" fill="var(--illu-lumiere)" />
+    <rect x="186" y="48" width="76" height="134" rx="10" fill="var(--illu-bois-ombre)" />
+    <rect x="194" y="56" width="60" height="126" rx="5" fill="var(--illu-indigo-ombre)" />
+    <path d="M194 56 L222 66 L222 174 L194 182 Z" fill="var(--illu-bois)" />
+    <circle cx="214" cy="120" r="3.5" fill="var(--illu-ambre)" />
+    <ellipse cx="108" cy="173" rx="58" ry="8" fill="var(--illu-encre)" opacity="0.16" />
+    <g transform="translate(-32 0)">
+      <rect x="94" y="70" width="100" height="100" rx="28" fill="var(--illu-corail-ombre)" />
+      <rect x="90" y="66" width="100" height="100" rx="28" fill="var(--illu-corail)" />
+      <ellipse
+        cx="112"
+        cy="86"
+        rx="13"
+        ry="7"
+        transform="rotate(-35 112 86)"
+        fill="var(--illu-corail-lumiere)"
+      />
+      <ellipse cx="119" cy="108" rx="11" ry="14" fill="var(--illu-blanc)" />
+      <ellipse cx="161" cy="108" rx="11" ry="14" fill="var(--illu-blanc)" />
+      <circle cx="123" cy="111" r="6" fill="var(--illu-encre)" />
+      <circle cx="165" cy="111" r="6" fill="var(--illu-encre)" />
+      <circle cx="125" cy="108" r="2" fill="var(--illu-blanc)" />
+      <circle cx="167" cy="108" r="2" fill="var(--illu-blanc)" />
+      <ellipse cx="103" cy="130" rx="9" ry="6" fill="var(--illu-joue)" />
+      <ellipse cx="177" cy="130" rx="9" ry="6" fill="var(--illu-joue)" />
+      <path
+        d="M131 134 Q140 140 149 134"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="3.5"
+        stroke-linecap="round"
+      />
+      <ellipse cx="118" cy="168" rx="14" ry="6" fill="var(--illu-corail-ombre)" />
+      <ellipse cx="162" cy="168" rx="14" ry="6" fill="var(--illu-corail-ombre)" />
+    </g>
+    <rect
+      x="-3.5"
+      y="0"
+      width="7"
+      height="24"
+      rx="3.5"
+      transform="translate(172 144) rotate(-42)"
+      fill="var(--illu-bois-ombre)"
+    />
+    <circle cx="156" cy="124" r="25" fill="var(--illu-bois-ombre)" />
+    <circle cx="156" cy="124" r="19" fill="var(--illu-creme)" />
+    <ellipse
+      cx="149"
+      cy="117"
+      rx="6"
+      ry="3.5"
+      transform="rotate(-35 149 117)"
+      fill="var(--illu-blanc)"
+    />
+  </svg></div>
+      <h1>Cette salle n’existe pas ou n’existe plus.</h1>
+      <p class="doux">Ton pseudo est gardé. Vérifie le code ou crée ta salle.</p>
+      <button class="primaire">Créer une salle</button>
+      <button class="secondaire">Retour à l’accueil</button></div></div></div></div></body></html>

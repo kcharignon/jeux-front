@@ -14,5 +14,6 @@ Statuts au 2026-12-19 : ce sont des **propositions** écrites pendant la prépar
 | [0006](0006-deploiement-par-release.md) | Déploiement : une release publie l'image, le `deploy.sh` du back la met en ligne | Proposed |
 | [0007](0007-pyramide-de-tests.md) | Pyramide de tests : composant d'abord, peu de bout en bout | Proposed |
 | [0008](0008-environnement-de-developpement-docker.md) | Environnement de développement Docker et branchement sur le back | Proposed |
+| [0009](0009-identite-visuelle.md) | Identité visuelle : une soirée entre amis autour d'une table (palette, illustrations, règles de dessin) | Proposed |
 
 Une décision nouvelle = un nouvel ADR (numéro suivant) dans le même commit que le code qui l'applique.

@@ -30,6 +30,11 @@ RUN set -eux; \
     npm ci --ignore-scripts --no-audit; \
     PLAYWRIGHT_BROWSERS_PATH=/ms-playwright npx playwright install --with-deps chromium webkit; \
     chmod -R a+rX /ms-playwright; \
+    # Polices avec gras et italique : sans elles, system-ui retombe sur une police sans gras et les captures mentent.
+    apt-get update; \
+    apt-get install -y --no-install-recommends fonts-noto-core fonts-noto-ui-core; \
+    printf '<?xml version="1.0"?><!DOCTYPE fontconfig SYSTEM "fonts.dtd"><fontconfig><alias><family>system-ui</family><prefer><family>Noto Sans</family></prefer></alias><alias><family>sans-serif</family><prefer><family>Noto Sans</family></prefer></alias></fontconfig>' > /etc/fonts/local.conf; \
+    fc-cache -f; \
     rm -rf /tmp/playwright /var/lib/apt/lists/*
 ENV PLAYWRIGHT_BROWSERS_PATH=/ms-playwright
 USER node

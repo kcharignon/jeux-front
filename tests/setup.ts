@@ -20,3 +20,13 @@ afterEach(() => {
     throw new Error(`Sortie interdite pendant le test :\n${restantes.join('\n')}`)
   }
 })
+
+// jsdom ne sait pas ouvrir une boite <dialog> : on simule seulement l'ouverture et la fermeture.
+if (typeof HTMLDialogElement !== 'undefined' && !HTMLDialogElement.prototype.showModal) {
+  HTMLDialogElement.prototype.showModal = function showModal(this: HTMLDialogElement) {
+    this.setAttribute('open', '')
+  }
+  HTMLDialogElement.prototype.close = function close(this: HTMLDialogElement) {
+    this.removeAttribute('open')
+  }
+}

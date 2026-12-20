@@ -22,7 +22,7 @@
     "typecheck": "vue-tsc --build",
     "test": "vitest run --coverage",
     "test:watch": "vitest",
-    "e2e": "playwright test",
+    "e2e": "playwright test --project=telephone --project=webkit --project=bureau",
     "e2e:captures": "playwright test --project=captures",
     "check": "run-s api:verifier lint typecheck test",
     "api:generer": "openapi-typescript api/contract.json -o src/api/schema.d.ts",
@@ -38,6 +38,7 @@
     "vue-router": "^5.7.6"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
     "@playwright/test": "^1.66.1",
     "@tsconfig/node26": "^26.0.2",
     "@types/jsdom": "^30.0.0",

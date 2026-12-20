@@ -1,0 +1,106 @@
+/*
+ * Jetons de design de Soirée jeux (ADR 0009). SEUL endroit ou l'on ecrit une couleur.
+ * Palette posee AVANT de dessiner : « une soiree entre amis autour d'une table, a la lumiere d'une lampe ».
+ * - clair : papier creme, encre indigo, bouton indigo.
+ * - sombre : nuit indigo, texte creme, bouton ambre (la lampe).
+ * Le theme suit le systeme ; `data-theme="clair"` ou `data-theme="sombre"` (sur <html> ou sur un bloc) le force :
+ * c'est ce qui permet de voir les deux sur une meme planche de contact.
+ * Le bloc sombre est ecrit deux fois (systeme, puis force) : src/design/contraste.test.ts verifie qu'ils sont identiques
+ * et que tous les contrastes (WCAG AA) tiennent. On ne change pas une valeur sans relancer ce test.
+ */
+
+:root,
+[data-theme='clair'] {
+  color-scheme: light;
+
+  /* ---- surfaces et textes (clair) ---- */
+  --fond: #fdf5e4;
+  --surface: #fffcf4;
+  --surface-douce: #f5e9cf;
+  --texte: #2b2650;
+  --texte-doux: #5a5478;
+  --champ-bordure: #7d7358;
+  --primaire: #4a3fb0;
+  --primaire-survol: #3b3190;
+  --sur-primaire: #ffffff;
+  --accent-texte: #8a4a00;
+  --danger: #a3261c;
+  --danger-fond: #fde9e3;
+  --focus: #4a3fb0;
+
+  /* Opacite de la scene de fond : reglee pour que le texte garde son contraste AA (testee). */
+  --scene-opacite: 0.3;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='clair']) {
+    color-scheme: dark;
+
+    --fond: #171430;
+    --surface: #221e45;
+    --surface-douce: #2d2859;
+    --texte: #f7efdc;
+    --texte-doux: #bdb7da;
+    --champ-bordure: #8f89bd;
+    --primaire: #ffc24d;
+    --primaire-survol: #ffd274;
+    --sur-primaire: #1d1740;
+    --accent-texte: #ffc24d;
+    --danger: #ff9d90;
+    --danger-fond: #3d1f2e;
+    --focus: #ffc24d;
+
+    --scene-opacite: 0.2;
+  }
+}
+
+[data-theme='sombre'] {
+  color-scheme: dark;
+
+  --fond: #171430;
+  --surface: #221e45;
+  --surface-douce: #2d2859;
+  --texte: #f7efdc;
+  --texte-doux: #bdb7da;
+  --champ-bordure: #8f89bd;
+  --primaire: #ffc24d;
+  --primaire-survol: #ffd274;
+  --sur-primaire: #1d1740;
+  --accent-texte: #ffc24d;
+  --danger: #ff9d90;
+  --danger-fond: #3d1f2e;
+  --focus: #ffc24d;
+
+  --scene-opacite: 0.2;
+}
+
+/*
+ * Palette des illustrations : identique en clair et en sombre (chaque piece porte son propre halo, elle ne depend pas du fond).
+ * Chaque piece n'utilise que 5 ou 6 familles : le ton « -ombre » sert au bas a droite, « -lumiere » a la tache de lumiere.
+ */
+:root {
+  --illu-encre: #2f2a63;
+  --illu-blanc: #ffffff;
+  --illu-creme: #fff3d6;
+  --illu-creme-ombre: #f1d9a6;
+  --illu-corail: #ff7a5c;
+  --illu-corail-ombre: #e55d44;
+  --illu-corail-lumiere: #ffa58f;
+  --illu-ambre: #ffb938;
+  --illu-ambre-ombre: #e8902a;
+  --illu-lumiere: #fff0b8;
+  --illu-menthe: #3cbfae;
+  --illu-menthe-ombre: #2a9d90;
+  --illu-indigo: #5a4fc9;
+  --illu-indigo-ombre: #43399f;
+  --illu-bois: #c98a4b;
+  --illu-bois-ombre: #a56a33;
+  --illu-halo: #ffe3a6;
+  --illu-halo-ombre: #f6cf7e;
+  --illu-joue: #ff9fbd;
+  /* Pions des joueurs (un couple clair / ombre chacun) : menthe, corail, ambre, indigo, rose, ciel. */
+  --illu-rose: #ff6fa5;
+  --illu-rose-ombre: #e0508a;
+  --illu-ciel: #4aa8ff;
+  --illu-ciel-ombre: #2f87dc;
+}

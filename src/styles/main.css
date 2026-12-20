@@ -1,7 +1,62 @@
 @import 'tailwindcss';
+@import '../design/theme.css';
 
-html,
-body,
-#app {
-  min-height: 100dvh;
+/* Les jetons de theme.css deviennent des classes : bg-fond, text-texte, border-champ-bordure, bg-primaire… */
+@theme inline {
+  --color-fond: var(--fond);
+  --color-surface: var(--surface);
+  --color-surface-douce: var(--surface-douce);
+  --color-texte: var(--texte);
+  --color-doux: var(--texte-doux);
+  --color-champ-bordure: var(--champ-bordure);
+  --color-primaire: var(--primaire);
+  --color-primaire-survol: var(--primaire-survol);
+  --color-sur-primaire: var(--sur-primaire);
+  --color-accent-texte: var(--accent-texte);
+  --color-danger: var(--danger);
+  --color-danger-fond: var(--danger-fond);
+  --color-focus: var(--focus);
+
+  --font-sans:
+    ui-rounded, 'SF Pro Rounded', 'Nunito', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --radius-carte: 1.25rem;
+  --radius-bouton: 1rem;
+}
+
+@layer base {
+  html {
+    background: var(--fond);
+    color: var(--texte);
+    font-family: var(--font-sans);
+    /* Les champs font au moins 16 px (iOS zoome sinon) : la base est a 16 px. */
+    font-size: 16px;
+    -webkit-text-size-adjust: 100%;
+  }
+
+  html,
+  body,
+  #app {
+    min-height: 100dvh;
+  }
+
+  body {
+    margin: 0;
+    line-height: 1.5;
+  }
+
+  :focus-visible {
+    outline: 3px solid var(--focus);
+    outline-offset: 3px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
 }

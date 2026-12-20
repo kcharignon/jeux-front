@@ -11,7 +11,7 @@ Règles : un ticket = une branche = une PR ; on coche ici dans la même PR ; un 
 | JF-000 | Cadrage : valider les ADR du front avec le propriétaire (en même temps que JB-001 du back) | JB-001 | à faire |
 | [JF-001](tickets/JF-001-squelette-docker-qualite-ci.md) | Squelette : Vue, Vite, TypeScript strict, Docker, `make`, qualité, CI | — | fait (2026-12-20, branche `feat/jf-001-squelette`) |
 | [JF-002](tickets/JF-002-contrat-fige-et-client-genere.md) | Contrat figé, client REST et types du protocole générés, `api-verify` en CI | JB-003, JB-004 | REST fait (2026-12-20, branche `feat/jf-002-contrat-fige`) ; protocole WebSocket reporté à JF-007 |
-| JF-003 | Design : jetons clair et sombre, composants `Ui*`, page `/design`, test de voix, textes `fr.ts` | JF-001 | à faire |
+| JF-003 | Design : jetons clair et sombre, composants `Ui*`, page `/design`, test de voix, textes `fr.ts` | JF-001 | en grande partie fait (2026-12-20, branche `feat/identite-visuelle`, ADR 0009) ; reste le test de voix |
 | [JF-004](tickets/JF-004-session-joueur-par-uuid.md) | Session du joueur : pseudo, uuid en `localStorage`, garde de routes, `401`, stockage vérifié (ADR 0003) | JB-005 (identité par uuid) | à faire |
 | [JF-005](tickets/JF-005-salle-creer-rejoindre-quitter.md) | Salle : créer, rejoindre par code ou lien, quitter, liste des joueurs (REST, lecture régulière en attendant JF-006) | JB-006 (salle) | à faire |
 | JF-006 | Client temps réel : machine d'états, ticket, `hello`, reprise, faux serveur de test | JB-007 | à faire |
