@@ -322,3 +322,58 @@ test('copier le code : secours quand le presse-papiers refuse, a 360 px', async 
   await expect(page.getByText('Copie le code à la main.')).toBeVisible()
   await page.screenshot({ path: 'captures/copier-code-a-la-main-360x640.png', fullPage: true })
 })
+
+// Interface de dessin (JF-015) : l'atelier sur 360 x 640 puis sur grand ecran, clair et sombre, en train de dessiner puis en
+// lecture. Le dessin est fait a la souris par les memes gestes qu'un joueur : trait, formes pleines, contour, pot de peinture.
+for (const theme of THEMES) {
+  for (const taille of [TAILLES[0], TAILLES[2]]) {
+    test(`atelier de dessin ${taille.nom} ${theme}`, async ({ page }) => {
+      await page.setViewportSize({ width: taille.largeur, height: taille.hauteur })
+      await page.emulateMedia({ colorScheme: theme === 'clair' ? 'light' : 'dark' })
+      await page.goto('/design/dessin')
+      const canevas = page.locator('canvas')
+      await expect(canevas).toBeVisible()
+      const boite = (await canevas.boundingBox())!
+      const glisser = async (de: [number, number], vers: [number, number]) => {
+        const point = ([x, y]: [number, number]) => ({
+          x: boite.x + ((x + 0.5) * boite.width) / 320,
+          y: boite.y + ((y + 0.5) * boite.height) / 240,
+        })
+        await page.mouse.move(point(de).x, point(de).y)
+        await page.mouse.down()
+        await page.mouse.move(point(vers).x, point(vers).y, { steps: 10 })
+        await page.mouse.up()
+      }
+      const choisir = (nom: string) => page.getByRole('button', { name: nom, exact: true }).click()
+
+      // La maison : mur (carre noir, rempli de beige au pot), toit (triangle rouge), soleil (rond jaune), herbe (trait vert).
+      await choisir('Carré')
+      await choisir('Contour')
+      await choisir('Moyen')
+      await choisir('noir')
+      await glisser([90, 110], [200, 200])
+      await choisir('Pot de peinture')
+      await choisir('beige')
+      await glisser([140, 150], [140, 150])
+      await choisir('Triangle')
+      await choisir('Plein')
+      await choisir('rouge')
+      await glisser([90, 108], [200, 0])
+      await choisir('Rond')
+      await choisir('jaune')
+      await glisser([245, 20], [295, 70])
+      await choisir('Crayon')
+      await choisir('Épais')
+      await choisir('vert foncé')
+      await glisser([10, 215], [310, 215])
+      await choisir('Fin')
+      await choisir('bleu clair')
+      await glisser([20, 30], [60, 24])
+      await page.screenshot({ path: `captures/atelier-${taille.nom}-${theme}.png` })
+
+      await page.getByRole('button', { name: 'Je regarde', exact: true }).click()
+      await expect(page.getByRole('img', { name: 'Le dessin en cours' })).toBeVisible()
+      await page.screenshot({ path: `captures/atelier-lecture-${taille.nom}-${theme}.png` })
+    })
+  }
+}

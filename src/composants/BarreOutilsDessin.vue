@@ -113,19 +113,27 @@ const libre = 'border-champ-bordure bg-surface text-texte hover:bg-surface-douce
           type="button"
           :disabled="!estForme"
           :aria-pressed="estForme && !plein"
-          :class="[bouton, 'min-h-11 gap-1 px-2 text-xs', estForme && !plein ? choisi : libre]"
+          :class="[
+            bouton,
+            'min-h-11 min-w-14 flex-col px-1 text-xs',
+            estForme && !plein ? choisi : libre,
+          ]"
           @click="plein = false"
         >
-          <IconeDessin nom="contour" class="size-5" />{{ t('dessin.contour') }}
+          <IconeDessin nom="contour" class="size-5" /><span>{{ t('dessin.contour') }}</span>
         </button>
         <button
           type="button"
           :disabled="!estForme"
           :aria-pressed="estForme && plein"
-          :class="[bouton, 'min-h-11 gap-1 px-2 text-xs', estForme && plein ? choisi : libre]"
+          :class="[
+            bouton,
+            'min-h-11 min-w-14 flex-col px-1 text-xs',
+            estForme && plein ? choisi : libre,
+          ]"
           @click="plein = true"
         >
-          <IconeDessin nom="plein" class="size-5" />{{ t('dessin.plein') }}
+          <IconeDessin nom="plein" class="size-5" /><span>{{ t('dessin.plein') }}</span>
         </button>
       </div>
     </div>

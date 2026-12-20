@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { ref, shallowRef } from 'vue'
 
-import FondDecor from '../composants/FondDecor.vue'
 import ZoneDessin from '../composants/ZoneDessin.vue'
 import type { Action } from '../fonctionnalites/dessin'
 import { t } from '../i18n'
@@ -29,7 +28,6 @@ const libre = 'border-champ-bordure bg-surface text-texte hover:bg-surface-douce
 </script>
 
 <template>
-  <FondDecor />
   <main class="mx-auto flex h-dvh max-w-xl flex-col gap-2 p-2">
     <header class="flex flex-wrap items-center gap-x-3 gap-y-1">
       <h1 class="text-lg font-bold">{{ t('dessin.atelier.titre') }}</h1>

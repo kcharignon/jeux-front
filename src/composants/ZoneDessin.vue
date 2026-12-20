@@ -116,12 +116,22 @@ function interrompre(): void {
   rendre()
 }
 
+/** Garde le doigt sur la zone meme s'il en sort. Si le navigateur refuse, le geste marche quand meme, sans cette aide. */
+function capturer(id: number, prendre: boolean): void {
+  try {
+    if (prendre) canvas.value?.setPointerCapture?.(id)
+    else canvas.value?.releasePointerCapture?.(id)
+  } catch {
+    // Pointeur deja termine : rien a garder, rien a rendre.
+  }
+}
+
 function auDebut(evenement: PointerEvent): void {
   if (props.lecture || pointeur !== null) return
   if (evenement.pointerType === 'mouse' && evenement.button !== 0) return
   evenement.preventDefault()
   pointeur = evenement.pointerId
-  canvas.value?.setPointerCapture?.(evenement.pointerId)
+  capturer(evenement.pointerId, true)
   geste = new Geste(
     { outil: outil.value, couleur: couleur.value, epaisseur: epaisseur.value, plein: plein.value },
     caseSous(evenement),
@@ -146,7 +156,7 @@ function enMouvement(evenement: PointerEvent): void {
 function alaFin(evenement: PointerEvent): void {
   if (geste === null || evenement.pointerId !== pointeur) return
   for (const action of geste.terminer(caseSous(evenement))) emettre(action)
-  canvas.value?.releasePointerCapture?.(evenement.pointerId)
+  capturer(evenement.pointerId, false)
   arreter()
   rendre()
 }
