@@ -147,8 +147,8 @@ async function entrerDansUneSalle(
     [id],
   )
   back.ajouterSalle('K7M2QX', pseudos)
-  await brancherFauxBack(contexte, back)
-  return { back, id }
+  const { tempsReel } = await brancherFauxBack(contexte, back)
+  return { back, id, tempsReel }
 }
 
 for (const taille of TAILLES) {
@@ -376,3 +376,51 @@ for (const theme of THEMES) {
     })
   }
 }
+
+// La salle en direct : pastilles « en ligne » / « hors ligne », bandeau de reconnexion, trop d'onglets.
+for (const taille of TAILLES) {
+  for (const theme of THEMES) {
+    test(`salle en direct ${taille.nom} ${theme}`, async ({ page, context, browser, baseURL }) => {
+      const { back, tempsReel } = await entrerDansUneSalle(page, context, ['Tom', 'Zoé', 'Max'])
+      await page.setViewportSize({ width: taille.largeur, height: taille.hauteur })
+      await page.emulateMedia({ colorScheme: theme === 'clair' ? 'light' : 'dark' })
+
+      // Zoé est connectee (son telephone est ouvert sur la salle) ; Tom et Max sont hors ligne
+      const zoe = back.salles.get('K7M2QX')?.membres.find((m) => m.pseudo === 'Zoé')
+      const contexteZoe = await browser.newContext({
+        ...(baseURL === undefined ? {} : { baseURL }),
+        locale: 'fr-FR',
+      })
+      await contexteZoe.addInitScript(
+        ([uuid, nom]) => {
+          localStorage.setItem('sj.joueur', uuid ?? '')
+          localStorage.setItem('sj.pseudo', nom ?? '')
+        },
+        [zoe?.id ?? '', 'Zoé'],
+      )
+      await brancherFauxBack(contexteZoe, back, tempsReel)
+      await (await contexteZoe.newPage()).goto('/salle/K7M2QX')
+
+      await page.goto('/salle/K7M2QX')
+      await expect(page.getByText('4 joueurs sur 8')).toBeVisible()
+      await expect(page.getByText('Hors ligne')).toHaveCount(2)
+      await page.screenshot({ path: `captures/salle-direct-${taille.nom}-${theme}.png` })
+
+      // Le reseau tombe : le bandeau, la liste gardee
+      tempsReel.injoignable = true
+      tempsReel.couperToutes()
+      await expect(page.getByText('On te reconnecte…')).toBeVisible()
+      await page.screenshot({ path: `captures/salle-reconnexion-${taille.nom}-${theme}.png` })
+      await contexteZoe.close()
+    })
+  }
+}
+
+test('salle en direct : trop d’onglets, a 360 px', async ({ page, context }) => {
+  const { tempsReel } = await entrerDansUneSalle(page, context, ['Tom'])
+  tempsReel.fermerProchainHelloAvec = 4003
+  await page.setViewportSize({ width: 360, height: 640 })
+  await page.goto('/salle/K7M2QX')
+  await expect(page.getByText('Tu as trop d’onglets ouverts.')).toBeVisible()
+  await page.screenshot({ path: 'captures/salle-trop-donglets-360x640.png' })
+})

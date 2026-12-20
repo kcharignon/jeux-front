@@ -200,7 +200,7 @@ function resterDansMaSalle(salleActuelle: string) {
     :message="messageDeSalle"
     :lecture-en-panne="lectureEnPanne"
     :presents="direct.presents"
-    :reconnexion="direct.enReconnexion"
+    :reconnexion="direct.bandeauReconnexion"
     :raison-abandon="direct.raisonAbandon"
     :erreur-quitter="erreurQuitter"
     :quitter-en-cours="quitterMutation.isPending.value"

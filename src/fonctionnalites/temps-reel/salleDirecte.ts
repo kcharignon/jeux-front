@@ -1,10 +1,13 @@
 import { defineStore } from 'pinia'
-import { computed, ref, shallowRef } from 'vue'
+import { computed, ref, shallowRef, watch } from 'vue'
 
 import type { Salle } from '../../api/types'
 import type { RaisonAbandon } from './client'
 import { tempsReel } from './instance'
 import { SuiviSalle, type ConnexionSalle, type EtatSuivi } from './suiviSalle'
+
+/** Une coupure plus courte que cela ne se voit pas (ADR 0004 point 11) : le bandeau n'apparait qu'apres. */
+export const DELAI_BANDEAU_MS = 2000
 
 /**
  * La salle en direct, pour l'ecran : un store qui regarde `SuiviSalle` (toute la logique est la-bas, sans Vue).
@@ -19,6 +22,7 @@ export const useSalleDirecteStore = defineStore('salleDirecte', () => {
   const etat = shallowRef<EtatSuivi | null>(null)
   let suivi: SuiviSalle | null = null
   let retirerEcoutes: (() => void) | null = null
+  let minuteurBandeau: ReturnType<typeof setTimeout> | undefined
 
   const actif = computed(() => etat.value !== null)
   const salle = computed<Salle | null>(() => etat.value?.salle ?? null)
@@ -28,6 +32,13 @@ export const useSalleDirecteStore = defineStore('salleDirecte', () => {
   )
   const enDirect = computed(() => connexion.value === 'direct')
   const enReconnexion = computed(() => connexion.value === 'reconnexion')
+  /** « On te reconnecte… » : seulement quand la coupure dure (plus de 2 secondes), jamais en un clignotement. */
+  const bandeauReconnexion = ref(false)
+  watch(enReconnexion, (en) => {
+    clearTimeout(minuteurBandeau)
+    if (en) minuteurBandeau = setTimeout(() => (bandeauReconnexion.value = true), DELAI_BANDEAU_MS)
+    else bandeauReconnexion.value = false
+  })
   /** Identifiants publics des membres connectes ; `null` quand on ne sait pas (pas en direct). */
   const presents = computed(() => etat.value?.presents ?? null)
   const raisonAbandon = computed<RaisonAbandon | null>(() => etat.value?.raisonAbandon ?? null)
@@ -82,6 +93,8 @@ export const useSalleDirecteStore = defineStore('salleDirecte', () => {
 
   /** Rend la connexion : on quitte la salle, on change de salle, on n'est plus la. */
   function arreter(): void {
+    clearTimeout(minuteurBandeau)
+    bandeauReconnexion.value = false
     retirerEcoutes?.()
     retirerEcoutes = null
     suivi?.arreter()
@@ -97,6 +110,7 @@ export const useSalleDirecteStore = defineStore('salleDirecte', () => {
     connexion,
     enDirect,
     enReconnexion,
+    bandeauReconnexion,
     presents,
     raisonAbandon,
     perte,

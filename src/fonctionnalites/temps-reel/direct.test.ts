@@ -11,7 +11,7 @@ import { messageDeSalle } from '../salle/message'
 import { CLE_JOUEUR } from '../session/stockage'
 import { ATTENTE_MIN_MS } from './client'
 import { fabriqueNavigateur, type FabriqueTempsReel } from './instance'
-import { useSalleDirecteStore } from './salleDirecte'
+import { DELAI_BANDEAU_MS, useSalleDirecteStore } from './salleDirecte'
 
 // La salle en direct, de bout en bout cote composants : routeur, stores, cache, garde et session REELS, faux back REST en
 // memoire, faux serveur temps reel branche sur ce faux back, faux WebSocket en memoire. On regarde ce que le joueur voit.
@@ -197,9 +197,11 @@ describe('une coupure', () => {
     b.reseau.injoignable = true
     b.serveur.couperToutes()
     await avancer(0)
-    expect(b.app.page.text()).toContain('On te reconnecte…')
-    // Pas de pastilles quand on ne sait plus
+    // Pas de pastilles quand on ne sait plus ; le bandeau, lui, attend que la coupure dure
     expect(liste(b)).not.toContain('Hors ligne')
+    expect(b.app.page.text()).not.toContain('On te reconnecte')
+    await avancer(DELAI_BANDEAU_MS)
+    expect(b.app.page.text()).toContain('On te reconnecte…')
 
     // Pendant la coupure, Max arrive : la lecture reguliere (3 s) le voit
     arrive(b, 'Max')
@@ -222,7 +224,7 @@ describe('une coupure', () => {
     b.reseau.injoignable = true
     b.serveur.couperToutes()
     b.back.coupureReseau = true
-    await avancer(0)
+    await avancer(DELAI_BANDEAU_MS)
     expect(liste(b)).toContain('Tom')
     expect(b.app.page.text()).toContain('On te reconnecte…')
 
@@ -232,6 +234,20 @@ describe('une coupure', () => {
     await avancer(10_000)
     expect(liste(b)).toContain('Max')
     expect(useSalleDirecteStore().enDirect).toBe(true)
+  })
+
+  it('une coupure courte (reprise en moins de 2 secondes) ne montre jamais le bandeau', async () => {
+    const b = await dansLaSalle()
+    b.serveur.couperToutes()
+    await avancer(0)
+    expect(useSalleDirecteStore().enReconnexion).toBe(true)
+    await avancer(ATTENTE_MIN_MS * 2)
+    expect(useSalleDirecteStore().enDirect).toBe(true)
+    expect(useSalleDirecteStore().bandeauReconnexion).toBe(false)
+    expect(b.app.page.text()).not.toContain('On te reconnecte')
+    // Et un minuteur oublie ne l'allume pas plus tard
+    await avancer(DELAI_BANDEAU_MS * 2)
+    expect(b.app.page.text()).not.toContain('On te reconnecte')
   })
 
   it('un retour du reseau (online) relance la connexion tout de suite, sans attendre', async () => {
@@ -265,7 +281,7 @@ describe('une coupure', () => {
   it('un arret annonce du serveur se traite comme une coupure, puis tout revient', async () => {
     const b = await dansLaSalle()
     b.serveur.arretAnnonce(2)
-    await avancer(0)
+    await avancer(DELAI_BANDEAU_MS)
     expect(b.app.page.text()).toContain('On te reconnecte…')
     await avancer(ATTENTE_MIN_MS * 3)
     expect(useSalleDirecteStore().enDirect).toBe(true)
