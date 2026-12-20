@@ -25,22 +25,28 @@ export default defineConfig({
     // Telephone : projet par defaut, tous les tests y passent une fois.
     {
       name: 'telephone',
-      testIgnore: /captures\.spec\.ts/,
+      testIgnore: /captures\.spec\.ts|reel\.spec\.ts/,
       grepInvert: /@webkit|@bureau/,
       use: { ...devices['Pixel 7'] },
     },
     // Safari (iPhone) et bureau : seulement les tests etiquetes @webkit / @bureau.
     {
       name: 'webkit',
-      testIgnore: /captures\.spec\.ts/,
+      testIgnore: /captures\.spec\.ts|reel\.spec\.ts/,
       grep: /@webkit/,
       use: { ...devices['iPhone 14'] },
     },
     {
       name: 'bureau',
-      testIgnore: /captures\.spec\.ts/,
+      testIgnore: /captures\.spec\.ts|reel\.spec\.ts/,
       grep: /@bureau/,
       use: { ...devices['Desktop Chrome'] },
+    },
+    // Parcours contre le VRAI back (make e2e-reel) : jamais dans `make e2e`.
+    {
+      name: 'reel',
+      testMatch: /reel\.spec\.ts/,
+      use: { ...devices['Pixel 7'] },
     },
     // Captures d'ecran lues avant de conclure (make e2e-visual) : jamais dans `make e2e`.
     {

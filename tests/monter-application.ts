@@ -1,7 +1,6 @@
 import { QueryClient, VueQueryPlugin } from '@tanstack/vue-query'
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
-import { h } from 'vue'
 import { createMemoryHistory, type Router } from 'vue-router'
 
 import { definirClientApi } from '../src/api/instance'
@@ -26,11 +25,7 @@ export interface ApplicationMontee {
  * Monte l'application ENTIERE (routeur, stores, cache, session, garde) sur un faux back, a une adresse donnee :
  * c'est le « composant d'abord » de l'ADR 0007. Un appel d'API non prevu fait echouer le test.
  */
-export async function monterApplication(
-  stub: StubApi,
-  adresse = '/',
-  options: { routeSalleDeTest?: boolean } = {},
-): Promise<ApplicationMontee> {
+export async function monterApplication(stub: StubApi, adresse = '/'): Promise<ApplicationMontee> {
   definirClientApi(stub.client)
   const pinia = createPinia()
   setActivePinia(pinia)
@@ -40,14 +35,6 @@ export async function monterApplication(
     queries: { ...queryClient.getDefaultOptions().queries, retryDelay: 0 },
   })
   const router = creerRouter(createMemoryHistory())
-  if (options.routeSalleDeTest) {
-    // Page de remplacement pour tester la destination d'un lien avant que l'ecran de la salle existe.
-    router.addRoute({
-      path: '/salle/:code',
-      name: 'salle',
-      component: { render: () => h('p', 'page de la salle') },
-    })
-  }
   const retirerSession = installerSession({ client: stub.client, queryClient, router })
   const page = mount(App, {
     attachTo: document.body,

@@ -2,6 +2,7 @@ import { mkdirSync } from 'node:fs'
 
 import { expect, test } from '@playwright/test'
 
+import { FauxBack } from '../tests/faux-back'
 import { brancherFauxBack } from './faux-back'
 
 // Captures REELLES a lire avant de conclure (make e2e-visual) : jamais comparees a une image de reference.
@@ -128,4 +129,117 @@ test('session : refus du pseudo, serveur occupe et session finie a 360 px', asyn
   await page.goto('/')
   await expect(page.getByText('On ne te reconnaît plus.')).toBeVisible()
   await page.screenshot({ path: 'captures/pseudo-session-finie-360x640.png' })
+})
+
+// Ecrans de la salle (JF-005) : seul, a 8 (liste longue), puis les panneaux a 360 px.
+async function entrerDansUneSalle(
+  page: import('@playwright/test').Page,
+  contexte: import('@playwright/test').BrowserContext,
+  pseudos: string[],
+) {
+  const back = new FauxBack()
+  const id = back.ajouterJoueur('Léa')
+  await contexte.addInitScript(
+    ([uuid]) => {
+      localStorage.setItem('sj.joueur', uuid ?? '')
+      localStorage.setItem('sj.pseudo', 'Léa')
+    },
+    [id],
+  )
+  back.ajouterSalle('K7M2QX', pseudos)
+  await brancherFauxBack(contexte, back)
+  return { back, id }
+}
+
+for (const taille of TAILLES) {
+  for (const theme of THEMES) {
+    test(`salle ${taille.nom} ${theme}`, async ({ page, context }) => {
+      await entrerDansUneSalle(page, context, [
+        'Tom',
+        'Zoé',
+        'Max',
+        'Inès',
+        'Noa',
+        'Eliott',
+        'Sacha',
+      ])
+      await page.setViewportSize({ width: taille.largeur, height: taille.hauteur })
+      await page.emulateMedia({ colorScheme: theme === 'clair' ? 'light' : 'dark' })
+      await page.goto('/salle/K7M2QX')
+      await expect(page.getByText('8 joueurs sur 8')).toBeVisible()
+      await expect(page.locator('svg').first()).toBeVisible()
+      await page.screenshot({ path: `captures/salle-8-${taille.nom}-${theme}.png` })
+      await page.screenshot({
+        path: `captures/salle-8-${taille.nom}-${theme}-page.png`,
+        fullPage: true,
+      })
+    })
+
+    test(`salle seul ${taille.nom} ${theme}`, async ({ page, context }) => {
+      const { back } = await entrerDansUneSalle(page, context, [])
+      back.salles.delete('K7M2QX')
+      await page.setViewportSize({ width: taille.largeur, height: taille.hauteur })
+      await page.emulateMedia({ colorScheme: theme === 'clair' ? 'light' : 'dark' })
+      await page.goto('/')
+      await page.getByRole('button', { name: 'Créer une salle' }).click()
+      await expect(page.getByText('1 joueur sur 8')).toBeVisible()
+      await expect(page.locator('svg').first()).toBeVisible()
+      await page.screenshot({ path: `captures/salle-seul-${taille.nom}-${theme}.png` })
+    })
+
+    test(`accueil complet ${taille.nom} ${theme}`, async ({ page, context }) => {
+      await entrerDansUneSalle(page, context, ['Tom'])
+      await page.setViewportSize({ width: taille.largeur, height: taille.hauteur })
+      await page.emulateMedia({ colorScheme: theme === 'clair' ? 'light' : 'dark' })
+      await page.goto('/')
+      await expect(page.getByRole('button', { name: 'Créer une salle' })).toBeVisible()
+      await expect(page.locator('svg').first()).toBeVisible()
+      await page.screenshot({ path: `captures/accueil-salle-${taille.nom}-${theme}.png` })
+    })
+  }
+}
+
+test('salle : panneaux et dialogue a 360 px', async ({ page, context }) => {
+  const { back } = await entrerDansUneSalle(page, context, ['Léa', 'Tom'])
+  back.ajouterSalle(
+    'P4R8TN',
+    Array.from({ length: 8 }, (_, i) => `Joueur${i + 1}`),
+  )
+  back.ajouterSalle('H3W9YC', ['Zoé'])
+  await page.setViewportSize({ width: 360, height: 640 })
+
+  // salle inconnue
+  await page.goto('/salle/W2X3Y4')
+  await expect(page.getByText('Cette salle n’existe pas ou n’existe plus.')).toBeVisible()
+  await expect(page.locator('svg').first()).toBeVisible()
+  await page.screenshot({ path: 'captures/salle-introuvable-360x640.png' })
+
+  // salle pleine
+  await page.goto('/salle/P4R8TN')
+  await expect(page.getByText('La salle est déjà pleine.')).toBeVisible()
+  await page.screenshot({ path: 'captures/salle-pleine-360x640.png' })
+
+  // pseudo deja pris (le joueur « Léa » existe deja dans la salle H3W9YC)
+  const salle = back.salles.get('H3W9YC')
+  salle?.membres.push({ id: back.ajouterJoueur('Lea'), pseudo: 'Lea' })
+  await page.goto('/salle/H3W9YC')
+  await expect(page.getByText('Quelqu’un a déjà ce pseudo dans cette salle.')).toBeVisible()
+  await page.screenshot({ path: 'captures/salle-pseudo-pris-360x640.png' })
+
+  // deja dans une salle
+  await page.getByLabel('Ton pseudo').fill('Léa2')
+  await page.getByRole('button', { name: 'Rejoindre la salle' }).click()
+  await expect(page.getByText('3 joueurs sur 8')).toBeVisible()
+  await page.goto('/salle/K7M2QX')
+  await expect(
+    page.getByRole('heading', { level: 1, name: 'Tu es déjà dans une salle' }),
+  ).toBeVisible()
+  await page.screenshot({ path: 'captures/salle-ailleurs-360x640.png' })
+
+  // dialogue « Quitter la salle ? »
+  await page.getByRole('button', { name: 'Rester dans ma salle' }).click()
+  await expect(page.getByText('3 joueurs sur 8')).toBeVisible()
+  await page.getByRole('button', { name: 'Quitter la salle' }).click()
+  await expect(page.getByRole('dialog')).toBeVisible()
+  await page.screenshot({ path: 'captures/salle-quitter-360x640.png' })
 })

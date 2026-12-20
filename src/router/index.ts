@@ -1,6 +1,7 @@
 import { createRouter, createWebHistory, type Router, type RouterHistory } from 'vue-router'
 
 import AccueilView from '../vues/AccueilView.vue'
+import SalleView from '../vues/SalleView.vue'
 
 declare module 'vue-router' {
   interface RouteMeta {
@@ -14,6 +15,11 @@ export function creerRouter(history: RouterHistory = createWebHistory()): Router
     history,
     routes: [
       { path: '/', name: 'accueil', component: AccueilView },
+      {
+        path: '/salle/:code',
+        name: 'salle',
+        component: SalleView,
+      },
       {
         path: '/pseudo',
         name: 'pseudo',

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed, onMounted, ref, useTemplateRef, watch } from 'vue'
 
 import { ErreurApi } from '../api/erreurs'
 import { normaliserPseudo, pseudoAcceptable } from '../fonctionnalites/session/pseudo'
@@ -17,6 +17,8 @@ const props = defineProps<{
   occupe: boolean
   /** Derniere erreur de l'appel : `PSEUDO_INVALIDE` se lit sous le champ, le reste dans un panneau. */
   erreur: unknown
+  /** Met le curseur dans le champ a l'ouverture (correction d'un pseudo deja pris). */
+  focaliser?: boolean
 }>()
 const emit = defineEmits<{ valider: [pseudo: string] }>()
 
@@ -25,21 +27,26 @@ const refuseLocalement = ref(false)
 
 watch(saisie, () => (refuseLocalement.value = false))
 
+// Se lisent sous le champ : un pseudo refuse, ou deja pris dans la salle. Tout le reste est un panneau.
+const CODES_DU_CHAMP = ['PSEUDO_INVALIDE', 'PSEUDO_DEJA_PRIS']
+const erreurDuChamp = computed(
+  () => props.erreur instanceof ErreurApi && CODES_DU_CHAMP.includes(props.erreur.code),
+)
 const erreurChamp = computed(() => {
-  const invalide =
-    refuseLocalement.value ||
-    (props.erreur instanceof ErreurApi && props.erreur.code === 'PSEUDO_INVALIDE')
-  if (!invalide) return undefined
-  const { passe, sauf, faire } = texteErreur(new ErreurApi('PSEUDO_INVALIDE', 422))
+  if (!refuseLocalement.value && !erreurDuChamp.value) return undefined
+  const source = refuseLocalement.value ? new ErreurApi('PSEUDO_INVALIDE', 422) : props.erreur
+  const { passe, sauf, faire } = texteErreur(source)
   return `${passe} ${sauf} ${faire}`
 })
 
 const erreurPanneau = computed(() =>
-  props.erreur !== null &&
-  !(props.erreur instanceof ErreurApi && props.erreur.code === 'PSEUDO_INVALIDE')
-    ? props.erreur
-    : null,
+  props.erreur !== null && props.erreur !== undefined && !erreurDuChamp.value ? props.erreur : null,
 )
+
+const formulaire = useTemplateRef<HTMLFormElement>('formulaire')
+onMounted(() => {
+  if (props.focaliser) formulaire.value?.querySelector('input')?.focus()
+})
 
 function valider() {
   if (props.occupe) return
@@ -54,7 +61,7 @@ function valider() {
 </script>
 
 <template>
-  <form class="flex flex-col gap-4" novalidate @submit.prevent="valider">
+  <form ref="formulaire" class="flex flex-col gap-4" novalidate @submit.prevent="valider">
     <PanneauErreur
       v-if="erreurPanneau"
       :erreur="erreurPanneau"

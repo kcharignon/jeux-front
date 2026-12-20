@@ -46,6 +46,10 @@ export class FauxBack {
   codesAVenir: string[] = ['K7M2QX', 'P4R8TN', 'H3W9YC']
   /** Si defini, TOUTE requete recoit cette erreur (coupure de service simulee). */
   forcerErreur: ReponseFausse | null = null
+  /** Si vrai, plus aucune reponse n'arrive : coupure du reseau (le client voit un echec de `fetch`). */
+  coupureReseau = false
+  /** Reponses imposees UNE SEULE FOIS a la prochaine requete « METHODE /chemin » correspondante, puis oubliees. */
+  readonly reponsesUneFois: { cle: string; reponse: ReponseFausse }[] = []
   private compteur = 0
   private compteurSalles = 0
 
@@ -108,6 +112,10 @@ export class FauxBack {
   traiter(requete: RequeteFausse): ReponseFausse {
     this.journal.push(`${requete.methode} ${requete.chemin}`)
     if (this.forcerErreur) return this.forcerErreur
+    const index = this.reponsesUneFois.findIndex(
+      (imposee) => imposee.cle === `${requete.methode} ${requete.chemin}`,
+    )
+    if (index >= 0) return this.reponsesUneFois.splice(index, 1)[0]!.reponse
 
     if (requete.methode === 'GET' && requete.chemin === '/api/v1/health') return { statut: 204 }
 

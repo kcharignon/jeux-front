@@ -24,6 +24,7 @@
     "test:watch": "vitest",
     "e2e": "playwright test --project=telephone --project=webkit --project=bureau",
     "e2e:captures": "playwright test --project=captures",
+    "e2e:reel": "playwright test --project=reel",
     "check": "run-s api:verifier lint typecheck test",
     "api:generer": "openapi-typescript api/contract.json -o src/api/schema.d.ts",
     "api:verifier": "node scripts/api-verifier.mjs"

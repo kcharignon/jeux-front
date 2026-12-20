@@ -1,0 +1,158 @@
+import { expect, test, type Browser, type Page } from '@playwright/test'
+
+// Parcours COMPLET contre le VRAI back (make e2e-reel) : aucune interception, aucun faux back.
+// Il cree de vrais joueurs et de vraies salles (temporaires, 8 h au plus) avec des pseudos factices.
+// Les pseudos portent une marque d'essai : un nom propre n'est jamais utilise.
+const marque = Math.random().toString(36).slice(2, 5).toUpperCase()
+
+async function ouvrirJoueur(browser: Browser) {
+  const contexte = await browser.newContext({ locale: 'fr-FR' })
+  const page = await contexte.newPage()
+  const erreursConsole: string[] = []
+  page.on('console', (m) => {
+    if (m.type() === 'error' || m.type() === 'warning') erreursConsole.push(m.text())
+  })
+  return { contexte, page, erreursConsole }
+}
+
+async function codeAffiche(page: Page): Promise<string> {
+  const epele = (await page.locator('h1 .sr-only').textContent()) ?? ''
+  return epele.replaceAll(' ', '')
+}
+
+test('parcours reel : creer, inviter par lien, voir arriver, rafraichir, quitter', async ({
+  browser,
+}) => {
+  const lea = await ouvrirJoueur(browser)
+  const tom = await ouvrirJoueur(browser)
+  const zoe = await ouvrirJoueur(browser)
+  const pseudoLea = `Lea${marque}`
+  const pseudoTom = `Tom${marque}`
+  try {
+    // Lea : premier passage, pseudo, creer la salle
+    await lea.page.goto('/')
+    await expect(
+      lea.page.getByRole('heading', { level: 1, name: 'Choisis ton pseudo' }),
+    ).toBeVisible()
+    await lea.page.getByLabel('Ton pseudo').fill(pseudoLea)
+    await lea.page.getByRole('button', { name: 'Continuer' }).click()
+    await expect(
+      lea.page.getByRole('heading', { level: 1, name: `Salut ${pseudoLea}` }),
+    ).toBeVisible()
+    await lea.page.getByRole('button', { name: 'Créer une salle' }).click()
+    await expect(lea.page.getByText('1 joueur sur 8')).toBeVisible()
+    const code = await codeAffiche(lea.page)
+    expect(code).toMatch(/^[A-HJKMNP-Z2-9]{6}$/)
+    await expect(lea.page).toHaveURL(new RegExp(`/salle/${code}$`))
+
+    // Tom : le lien d'invitation, un pseudo, dans la salle
+    await tom.page.goto(`/salle/${code}`)
+    await expect(tom.page.getByText(`Tu es invité dans la salle ${code}.`)).toBeVisible()
+    await tom.page.getByLabel('Ton pseudo').fill(pseudoTom)
+    await tom.page.getByRole('button', { name: 'Rejoindre la salle' }).click()
+    await expect(tom.page.getByText('2 joueurs sur 8')).toBeVisible()
+    const listeTom = tom.page.getByRole('list', { name: 'Joueurs dans la salle' })
+    await expect(listeTom).toContainText(pseudoLea)
+    await expect(listeTom).toContainText('Hôte')
+
+    // Lea le voit arriver sans recharger
+    await expect(lea.page.getByText('2 joueurs sur 8')).toBeVisible({ timeout: 10_000 })
+    await expect(lea.page.getByRole('list', { name: 'Joueurs dans la salle' })).toContainText(
+      pseudoTom,
+    )
+
+    // Zoe arrive aussi par le lien
+    await zoe.page.goto(`/salle/${code}`)
+    await zoe.page.getByLabel('Ton pseudo').fill(`Zoe${marque}`)
+    await zoe.page.getByRole('button', { name: 'Rejoindre la salle' }).click()
+    await expect(zoe.page.getByText('3 joueurs sur 8')).toBeVisible()
+    const uuidZoe = await zoe.page.evaluate(() => localStorage.getItem('sj.joueur'))
+
+    // Rafraichir : meme salle, meme pseudo, aucun ecran de pseudo
+    await tom.page.reload()
+    await expect(tom.page.getByText('3 joueurs sur 8')).toBeVisible()
+    await expect(tom.page.getByRole('list', { name: 'Joueurs dans la salle' })).toContainText(
+      pseudoTom,
+    )
+    expect(await zoe.page.evaluate(() => localStorage.getItem('sj.joueur'))).toBe(uuidZoe)
+
+    // Lea est dans sa salle : le lien d'une autre salle lui demande, il ne la sort jamais de la sienne
+    await lea.page.goto('/salle/W2X3Y4')
+    await expect(
+      lea.page.getByRole('heading', { level: 1, name: 'Tu es déjà dans une salle' }),
+    ).toBeVisible()
+    await lea.page.getByRole('button', { name: 'Rester dans ma salle' }).click()
+    await expect(lea.page.getByText('3 joueurs sur 8')).toBeVisible()
+
+    // Tom quitte (la question, puis « Quitter »), Zoe le voit partir
+    await tom.page.getByRole('button', { name: 'Quitter la salle' }).click()
+    await tom.page.getByRole('button', { name: 'Quitter', exact: true }).click()
+    await expect(tom.page.getByRole('button', { name: 'Créer une salle' })).toBeVisible()
+    await expect(zoe.page.getByText('2 joueurs sur 8')).toBeVisible({ timeout: 10_000 })
+    await expect(zoe.page.getByRole('status')).toContainText(`${pseudoTom} a quitté la salle.`)
+
+    // Un code qui n'existe pas
+    await tom.page.goto('/salle/W2X3Y4')
+    await expect(tom.page.getByText('Cette salle n’existe pas ou n’existe plus.')).toBeVisible()
+
+    // Tom revient par le meme lien : il est de nouveau dans la salle
+    await tom.page.goto(`/salle/${code}`)
+    await expect(tom.page.getByText('3 joueurs sur 8')).toBeVisible()
+  } finally {
+    for (const joueur of [lea, tom, zoe]) {
+      expect(joueur.erreursConsole.filter((m) => !m.includes('404') && !m.includes('403'))).toEqual(
+        [],
+      )
+      await joueur.contexte.close()
+    }
+  }
+})
+
+test('parcours reel : un pseudo deja pris se corrige dans la salle, sans nouveau joueur', async ({
+  browser,
+}) => {
+  const hote = await ouvrirJoueur(browser)
+  const invite = await ouvrirJoueur(browser)
+  try {
+    await hote.page.goto('/')
+    await hote.page.getByLabel('Ton pseudo').fill(`Eve${marque}`)
+    await hote.page.getByRole('button', { name: 'Continuer' }).click()
+    await hote.page.getByRole('button', { name: 'Créer une salle' }).click()
+    await expect(hote.page.getByText('1 joueur sur 8')).toBeVisible()
+    const code = await codeAffiche(hote.page)
+
+    // L'invite choisit le meme pseudo (casse differente) : le back dit « deja pris »
+    await invite.page.goto(`/salle/${code}`)
+    await invite.page.getByLabel('Ton pseudo').fill(`eve${marque.toLowerCase()}`)
+    await invite.page.getByRole('button', { name: 'Rejoindre la salle' }).click()
+    await expect(
+      invite.page.getByText('Quelqu’un a déjà ce pseudo dans cette salle.'),
+    ).toBeVisible()
+    const uuid = await invite.page.evaluate(() => localStorage.getItem('sj.joueur'))
+
+    // Un autre pseudo : meme joueur (meme uuid), il entre sous ce pseudo
+    await invite.page.getByLabel('Ton pseudo').fill(`Eve2${marque}`)
+    await invite.page.getByRole('button', { name: 'Rejoindre la salle' }).click()
+    await expect(invite.page.getByText('2 joueurs sur 8')).toBeVisible()
+    expect(await invite.page.evaluate(() => localStorage.getItem('sj.joueur'))).toBe(uuid)
+    await expect(invite.page.getByRole('list', { name: 'Joueurs dans la salle' })).toContainText(
+      `Eve2${marque}`,
+    )
+
+    // Rafraichir : toujours sous ce pseudo
+    await invite.page.reload()
+    await expect(invite.page.getByRole('list', { name: 'Joueurs dans la salle' })).toContainText(
+      `Eve2${marque}`,
+    )
+  } finally {
+    for (const joueur of [hote, invite]) {
+      expect(
+        joueur.erreursConsole.filter(
+          (m) =>
+            !m.includes('404') && !m.includes('403') && !m.includes('409') && !m.includes('422'),
+        ),
+      ).toEqual([])
+      await joueur.contexte.close()
+    }
+  }
+})

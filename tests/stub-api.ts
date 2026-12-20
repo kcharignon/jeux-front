@@ -12,6 +12,8 @@ export interface StubApi {
   readonly appels: string[]
   /** En-tetes `Authorization` recus, dans l'ordre (pour verifier l'uuid sans jamais l'afficher). */
   readonly autorisations: (string | null)[]
+  /** Corps JSON de chaque appel (`null` s'il n'y en avait pas), dans l'ordre : pour verifier ce qui est envoye. */
+  readonly corps: unknown[]
 }
 
 export function reponseJson(
@@ -53,18 +55,20 @@ export function creerStubApi(routes: Routes): StubApi {
     return gestionnaire(requete)
   }
 
-  return { client: creerClient({ fetch: faux }), appels, autorisations }
+  return { client: creerClient({ fetch: faux }), appels, autorisations, corps: [] }
 }
 
 /** Un client branche sur un faux back complet (tests/faux-back.ts) : memes appels, memes en-tetes, rien d'imprevu accepte. */
 export function creerStubFauxBack(back: FauxBack): StubApi {
   const appels: string[] = []
   const autorisations: (string | null)[] = []
+  const corpsRecus: unknown[] = []
   const faux: typeof fetch = async (entree, init) => {
     const requete = entree instanceof Request ? entree : new Request(entree, init)
     const chemin = new URL(requete.url).pathname
     appels.push(`${requete.method} ${chemin}`)
     autorisations.push(requete.headers.get('Authorization'))
+    if (back.coupureReseau) throw new TypeError('Failed to fetch')
     const texte = await requete.text()
     let corps: unknown = null
     try {
@@ -72,6 +76,7 @@ export function creerStubFauxBack(back: FauxBack): StubApi {
     } catch {
       corps = null
     }
+    corpsRecus.push(corps)
     const reponse = back.traiter({
       methode: requete.method,
       chemin,
@@ -83,5 +88,5 @@ export function creerStubFauxBack(back: FauxBack): StubApi {
       headers: { 'Content-Type': 'application/json', ...reponse.entetes },
     })
   }
-  return { client: creerClient({ fetch: faux }), appels, autorisations }
+  return { client: creerClient({ fetch: faux }), appels, autorisations, corps: corpsRecus }
 }

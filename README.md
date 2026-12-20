@@ -4,20 +4,24 @@ Front Vue 3 de **Soirée jeux** (`https://soiree-jeux.kantin.eu`) : jouer à des
 
 Tout tourne dans **Docker** : rien à installer sur la machine, à part `docker compose` et `make`.
 
-## Démarrer
+## Démarrer (tester le parcours en local)
 
-Le back doit tourner (dans `../jeux-back` : `make start`). Puis, ici :
+**Trois commandes**, puis une adresse :
 
 ```
-make install      # une fois : construit l'image et installe les dépendances
-make start        # lance le front
+(cd ../jeux-back && make start)   # 1. le back (il prépare aussi la base)
+make install                      # 2. ici, une fois : construit l'image, installe les dépendances
+make start                        # 3. ici : lance le front (dit en une ligne si le back ne répond pas)
 ```
 
-Ouvre **http://localhost:18173**. Si le back ne répond pas, `make start` le dit en une ligne.
+Puis ouvre **http://localhost:18173** : choisis un pseudo, crée une salle, copie ou partage le lien.
+
+**Jouer à deux** : ouvre le lien d'invitation dans **une fenêtre privée** ou **un autre navigateur** (un navigateur = un joueur : l'identité est gardée dans le navigateur). Le premier joueur voit arriver le second en quelques secondes.
 
 - `make stop` arrête le front (et seulement lui). `make help` liste toutes les commandes.
 - Sur le faux serveur du back (`make mock` dans `jeux-back`, port 18082) : `make start-mock`.
 - Une adresse de back différente : `BACK_URL=http://host.docker.internal:PORT make start`.
+- Parcours complet automatique contre le vrai back (deux, trois navigateurs) : `make e2e-reel`.
 
 ## Comment ça marche
 
@@ -32,6 +36,7 @@ Ouvre **http://localhost:18173**. Si le back ne répond pas, `make start` le dit
 | `make check` | avant chaque commit : lint, format, types, tests (seuil de couverture) |
 | `make quality` | avant la PR : `check`, audit des dépendances, construction |
 | `make e2e` | tests de bout en bout (Playwright, navigateurs dans Docker, faux back) |
+| `make e2e-reel` | le parcours complet contre le **vrai** back (le lance avant : `make start` dans `jeux-back`) |
 | `make e2e-visual` | captures d'écran réelles dans `captures/` (à lire avant de conclure) |
 | `make sh` | un shell dans le conteneur (pour `npm install <paquet>`) |
 

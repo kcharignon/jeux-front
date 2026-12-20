@@ -142,8 +142,9 @@ describe('rafraichissement', () => {
 
   it("ouvre un lien d'invitation sans uuid sur le pseudo, destination gardee", async () => {
     const back = new FauxBack()
+    back.ajouterSalle('K7M2QX', ['Tom'])
     const stub = creerStubFauxBack(back)
-    app = await monterApplication(stub, '/salle/K7M2QX', { routeSalleDeTest: true })
+    app = await monterApplication(stub, '/salle/K7M2QX')
 
     expect(app.router.currentRoute.value.path).toBe('/pseudo')
     expect(app.router.currentRoute.value.query.retour).toBe('/salle/K7M2QX')
@@ -186,9 +187,7 @@ describe('fin de session (401)', () => {
   it("garde la destination quand l'uuid n'est plus reconnu", async () => {
     const back = new FauxBack()
     localStorage.setItem(CLE_JOUEUR, back.creerUuidFactice())
-    app = await monterApplication(creerStubFauxBack(back), '/salle/K7M2QX', {
-      routeSalleDeTest: true,
-    })
+    app = await monterApplication(creerStubFauxBack(back), '/salle/K7M2QX')
     expect(app.router.currentRoute.value.path).toBe('/pseudo')
     expect(app.router.currentRoute.value.query.retour).toBe('/salle/K7M2QX')
   })

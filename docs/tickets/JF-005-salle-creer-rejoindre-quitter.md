@@ -144,3 +144,28 @@ Les erreurs réutilisent la table `errors` de JF-004 ; aucun texte d'erreur nouv
 - **Aperçu d'une salle avant de la rejoindre** (« Léa t'invite », salle pleine ou fermée vue avant de taper un pseudo) : reporté par le back, ajout compatible plus tard ; en attendant, l'écran du lien dit « Tu es invité dans la salle {code}. ».
 - **Choisir un pseudo différent pour chaque salle de son propre chef** : le contrat le permet (`pseudo` facultatif), le front ne l'utilise que pour corriger un `PSEUDO_DEJA_PRIS`. Renommer le joueur : refusé par le back. Expulser, nommer la salle : voir la feuille de route.
 - Retrouver sa place depuis un autre navigateur ou appareil (le navigateur intégré d'une messagerie compte comme un autre navigateur) ; un joueur fantôme laissé par un autre navigateur est traité par le back (présence), pas par le front.
+
+## Mise en œuvre (2026-12-20, branche `feat/jf-005-salles`)
+
+Le ticket est fait. Contrat figé au commit `f992064` du back (7 routes). Noms du code (français, sans accent, sauf termes techniques) :
+
+| Cadrage | Code |
+|---|---|
+| `room/code.ts` | `src/fonctionnalites/salle/code.ts` (JF-004) |
+| `resolveArrival` | `src/fonctionnalites/salle/arrivee.ts` (`resoudreArrivee`) + `useArrivee.ts` (le déroulé : `moi` frais, afficher / rejoindre / choisir / pseudo pris / erreur) |
+| `useRoomQuery` et mutations | `src/fonctionnalites/salle/requetes.ts` (`useSalleRequete`, `useCreerSalleMutation`, `useRejoindreSalleMutation`, `useQuitterSalleMutation`) |
+| annonces `aria-live` | `annonces.ts` (`annoncesDeDifference`, pure) |
+| `InviteLink` | `invitation.ts` (`inviter`, `copierLien`, `lienInvitation`) |
+| heure de fermeture | `heure.ts` (« 22 h 30 », heure locale du téléphone) |
+| `HomeView`, `RoomView`, `PlayerList` | `AccueilView.vue`, `SalleView.vue` (+ `EcranSalle.vue`, `ListeJoueurs.vue`, `CodeSalle.vue`, `ChoixSalle.vue`, `ErreurSalle.vue`) |
+
+Décisions prises à la mise en œuvre :
+
+- **Une seule porte d'entrée** : « Rejoindre » avec un code tapé ouvre `/salle/<code>`, comme le lien. Un code mal formé n'appelle jamais le back.
+- **La scène de fond n'apparaît qu'à plusieurs** ; seul, l'illustration d'attente. Jamais deux grandes pièces à l'écran.
+- **Lecture régulière arrêtée sur toute réponse d'erreur du back** (404, 403) ; elle continue sur coupure du réseau et suit `Retry-After` sur 429 ; elle est en pause quand l'onglet est caché et repart au retour.
+- **`PSEUDO_DEJA_PRIS` se lit sous le champ** (comme `PSEUDO_INVALIDE`) ; `rejoindre` est rappelé avec `{pseudo}`, rien d'autre.
+- **Contrat** : `PseudoFacultatifCorps.pseudo` est `string | null` obligatoire dans les types générés ; le front n'envoie aucun corps tant qu'il n'a pas de pseudo à corriger.
+- Le focus va sur le titre de la salle à l'arrivée ; la boîte « Quitter la salle ? » met le focus sur **Rester**.
+
+Preuves : `src/fonctionnalites/salle/parcours.test.ts` (composants avec routeur, stores, cache et garde réels : chaque ligne du tableau « Parcours », chaque code d'erreur, lecture toutes les 3 s, onglet caché, `Retry-After`, salle fermée, autre onglet, annonces, inviter, quitter), `e2e/salle.spec.ts` (lien d'un nouveau venu et d'un joueur reconnu, uuid expiré, créer-inviter-quitter, deux navigateurs, axe à 360 px dans les deux thèmes), et `e2e/reel.spec.ts` (`make e2e-reel`) : le **vrai back**, trois navigateurs, de la création au départ, et la correction d'un pseudo pris. Captures lues : `captures/salle-*.png`, `captures/accueil-salle-*.png`.

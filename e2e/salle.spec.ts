@@ -1,0 +1,245 @@
+import { expect, test, type BrowserContext, type Page } from '@playwright/test'
+
+import { FauxBack } from '../tests/faux-back'
+import { verifierAccessibilite, verifierSansDebordement } from './aides'
+import { brancherFauxBack } from './faux-back'
+
+const CODE = 'K7M2QX'
+const AUTRE = 'P4R8TN'
+
+/** Un joueur deja venu : son uuid (factice) est pose dans le stockage avant chaque chargement de page. */
+async function joueurConnu(
+  contexte: BrowserContext,
+  back: FauxBack,
+  pseudo: string,
+): Promise<string> {
+  const id = back.ajouterJoueur(pseudo)
+  await contexte.addInitScript(
+    ([uuid, nom]) => {
+      if (!localStorage.getItem('sj.joueur')) {
+        localStorage.setItem('sj.joueur', uuid ?? '')
+        localStorage.setItem('sj.pseudo', nom ?? '')
+      }
+    },
+    [id, pseudo],
+  )
+  return id
+}
+
+function titre(page: Page, nom: string | RegExp) {
+  return page.getByRole('heading', { level: 1, name: nom })
+}
+
+test("lien d'invitation d'un nouveau venu : le pseudo, puis la salle (deux gestes) et le rafraichissement", async ({
+  page,
+  context,
+}) => {
+  const back = new FauxBack()
+  back.ajouterSalle(CODE, ['Tom', 'Zoé'])
+  const { requetes } = await brancherFauxBack(context, back)
+
+  // Geste 1 : ouvrir le lien. Il lit l'invitation et rien d'autre.
+  await page.goto(`/salle/${CODE}`)
+  await expect(titre(page, 'Choisis ton pseudo')).toBeVisible()
+  await expect(page.getByText(`Tu es invité dans la salle ${CODE}.`)).toBeVisible()
+  expect(requetes).toEqual([])
+
+  // Geste 2 : son pseudo. Il est dans la salle et voit les autres.
+  await page.getByLabel('Ton pseudo').fill('Léa')
+  await page.getByRole('button', { name: 'Rejoindre la salle' }).click()
+  await expect(titre(page, new RegExp(CODE.split('').join(' ')))).toBeVisible()
+  await expect(page.getByText('3 joueurs sur 8')).toBeVisible()
+  const liste = page.getByRole('list', { name: 'Joueurs dans la salle' })
+  await expect(liste).toContainText('Tom')
+  await expect(liste).toContainText('Zoé')
+  await expect(liste).toContainText('Léa')
+  expect(requetes.map((r) => `${r.methode} ${r.chemin}`)).toEqual([
+    'POST /api/v1/joueurs',
+    `POST /api/v1/salles/${CODE}/rejoindre`,
+  ])
+
+  // Rafraichir : meme salle, meme pseudo, aucun ecran de pseudo, un seul appel `moi`.
+  requetes.length = 0
+  await page.reload()
+  await expect(page.getByText('3 joueurs sur 8')).toBeVisible()
+  await expect(liste).toContainText('Léa')
+  await expect(page).toHaveURL(new RegExp(`/salle/${CODE}$`))
+  expect(requetes.map((r) => `${r.methode} ${r.chemin}`)).toEqual(['GET /api/v1/moi'])
+})
+
+test("lien d'un joueur reconnu : un geste, aucun champ", async ({ page, context }) => {
+  const back = new FauxBack()
+  back.ajouterSalle(CODE, ['Tom'])
+  await joueurConnu(context, back, 'Léa')
+  await brancherFauxBack(context, back)
+
+  await page.goto(`/salle/${CODE}`)
+  await expect(page.getByText('2 joueurs sur 8')).toBeVisible()
+  await expect(page.getByLabel('Ton pseudo')).toHaveCount(0)
+})
+
+test('uuid expire sur un lien : le pseudo est pre-rempli et ramene dans la salle du lien', async ({
+  page,
+  context,
+}) => {
+  const back = new FauxBack()
+  back.ajouterSalle(CODE, ['Tom'])
+  await brancherFauxBack(context, back)
+  await context.addInitScript(() => {
+    localStorage.setItem('sj.joueur', '0193f8a0-0000-7000-8000-0000000000ee')
+    localStorage.setItem('sj.pseudo', 'Léa')
+  })
+
+  await page.goto(`/salle/${CODE}`)
+  await expect(page.getByText('On ne te reconnaît plus.')).toBeVisible()
+  await expect(page.getByLabel('Ton pseudo')).toHaveValue('Léa')
+  await page.getByRole('button', { name: 'Rejoindre la salle' }).click()
+  await expect(page.getByText('2 joueurs sur 8')).toBeVisible()
+  await expect(page).toHaveURL(new RegExp(`/salle/${CODE}$`))
+})
+
+test('creer, inviter (partage du telephone), copier le lien, quitter', async ({
+  page,
+  context,
+}) => {
+  const back = new FauxBack()
+  await joueurConnu(context, back, 'Léa')
+  await brancherFauxBack(context, back)
+  await context.addInitScript(() => {
+    Object.defineProperty(navigator, 'share', {
+      value: (donnees: ShareData) => {
+        ;(window as unknown as { partage: ShareData }).partage = donnees
+        return Promise.resolve()
+      },
+      configurable: true,
+    })
+  })
+
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Créer une salle' }).click()
+  await expect(page.getByText('1 joueur sur 8')).toBeVisible()
+  await expect(page.getByText('On attend tes amis.')).toBeVisible()
+  // Le focus est sur le titre de la salle.
+  await expect(page.getByRole('heading', { level: 1 })).toBeFocused()
+
+  await page.getByRole('button', { name: 'Inviter' }).click()
+  const partage = await page.evaluate(() => (window as unknown as { partage: ShareData }).partage)
+  expect(partage.url).toMatch(new RegExp(`/salle/${CODE}$`))
+  expect(JSON.stringify(partage)).not.toContain('Léa')
+
+  // Quitter : la question a deux boutons, le focus sur « Rester ».
+  await page.getByRole('button', { name: 'Quitter la salle' }).click()
+  await expect(page.getByRole('dialog', { name: 'Quitter la salle ?' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Rester' })).toBeFocused()
+  await page.getByRole('button', { name: 'Rester' }).click()
+  await expect(page.getByText('1 joueur sur 8')).toBeVisible()
+
+  await page.getByRole('button', { name: 'Quitter la salle' }).click()
+  await page.getByRole('button', { name: 'Quitter', exact: true }).click()
+  await expect(page.getByRole('button', { name: 'Créer une salle' })).toBeVisible()
+  await expect(page).toHaveURL(/\/$/)
+})
+
+test("code tape a l'accueil : minuscules et espaces acceptes", async ({ page, context }) => {
+  const back = new FauxBack()
+  back.ajouterSalle(CODE, ['Tom'])
+  await joueurConnu(context, back, 'Léa')
+  await brancherFauxBack(context, back)
+
+  await page.goto('/')
+  await page.getByLabel('Code de la salle').fill('k7m 2qx')
+  await page.getByRole('button', { name: 'Rejoindre', exact: true }).click()
+  await expect(page.getByText('2 joueurs sur 8')).toBeVisible()
+  await expect(page).toHaveURL(new RegExp(`/salle/${CODE}$`))
+})
+
+test('deux joueurs, deux navigateurs : le premier voit arriver le second sans recharger', async ({
+  browser,
+}) => {
+  const back = new FauxBack()
+  back.ajouterSalle(CODE, [])
+  const salle = back.salles.get(CODE)
+  const contexte1 = await browser.newContext()
+  const contexte2 = await browser.newContext()
+  try {
+    await joueurConnu(contexte1, back, 'Léa')
+    await joueurConnu(contexte2, back, 'Tom')
+    await brancherFauxBack(contexte1, back)
+    await brancherFauxBack(contexte2, back)
+    const premiere = await contexte1.newPage()
+    const seconde = await contexte2.newPage()
+    expect(salle?.membres).toHaveLength(0)
+
+    await premiere.goto('/')
+    await premiere.getByRole('button', { name: 'Créer une salle' }).click()
+    await expect(premiere.getByText('1 joueur sur 8')).toBeVisible()
+
+    // Le second ouvre le lien d'invitation (un geste).
+    await seconde.goto(`/salle/${CODE}`)
+    await expect(seconde.getByText('2 joueurs sur 8')).toBeVisible()
+
+    // Le premier le voit apparaitre tout seul (lecture reguliere, minuteries du navigateur laissees libres).
+    await expect(premiere.getByText('2 joueurs sur 8')).toBeVisible({ timeout: 8000 })
+    await expect(premiere.getByRole('list', { name: 'Joueurs dans la salle' })).toContainText('Tom')
+    await expect(premiere.getByRole('status')).toContainText('Tom a rejoint la salle.')
+  } finally {
+    await contexte1.close()
+    await contexte2.close()
+  }
+})
+
+test("accessibilite : accueil, salle, salle a plusieurs, panneau d'erreur et choix de salle (360 px, deux themes)", async ({
+  page,
+  context,
+}) => {
+  const back = new FauxBack()
+  const id = await joueurConnu(context, back, 'Léa')
+  back.ajouterSalle(AUTRE, ['Tom', 'Zoé'])
+  back.ajouterSalle(CODE, ['Max'])
+  await brancherFauxBack(context, back)
+  await page.setViewportSize({ width: 360, height: 640 })
+
+  // Accueil
+  await page.goto('/')
+  await expect(page.getByRole('button', { name: 'Créer une salle' })).toBeVisible()
+  await verifierSansDebordement(page)
+  await verifierAccessibilite(page)
+
+  // Panneau d'erreur : salle inconnue
+  await page.goto('/salle/H3W9YC')
+  await expect(page.getByText('Cette salle n’existe pas ou n’existe plus.')).toBeVisible()
+  await verifierSansDebordement(page)
+  await verifierAccessibilite(page)
+
+  // Salle seul puis a plusieurs, quitter (dialogue ouvert)
+  await page.goto(`/salle/${AUTRE}`)
+  await expect(page.getByText('3 joueurs sur 8')).toBeVisible()
+  await verifierSansDebordement(page)
+  await verifierAccessibilite(page)
+  await page.getByRole('button', { name: 'Quitter la salle' }).click()
+  await expect(page.getByRole('dialog')).toBeVisible()
+  await verifierAccessibilite(page)
+  await page.getByRole('button', { name: 'Rester' }).click()
+
+  // Choix « deja dans une salle »
+  await page.goto(`/salle/${CODE}`)
+  await expect(titre(page, 'Tu es déjà dans une salle')).toBeVisible()
+  await verifierSansDebordement(page)
+  await verifierAccessibilite(page)
+  expect(back.salleDe(id)?.code).toBe(AUTRE)
+})
+
+test("un pseudo piege reste du texte dans la liste et dans l'annonce @webkit", async ({
+  page,
+  context,
+}) => {
+  const back = new FauxBack()
+  back.ajouterSalle(CODE, ['<b>x</b>'])
+  await joueurConnu(context, back, 'Léa')
+  await brancherFauxBack(context, back)
+
+  await page.goto(`/salle/${CODE}`)
+  const liste = page.getByRole('list', { name: 'Joueurs dans la salle' })
+  await expect(liste).toContainText('<b>x</b>')
+  await expect(liste.locator('b')).toHaveCount(0)
+})

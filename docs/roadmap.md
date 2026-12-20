@@ -13,7 +13,7 @@ Règles : un ticket = une branche = une PR ; on coche ici dans la même PR ; un 
 | [JF-002](tickets/JF-002-contrat-fige-et-client-genere.md) | Contrat figé, client REST et types du protocole générés, `api-verify` en CI | JB-003, JB-004 | REST fait (2026-12-20, branche `feat/jf-002-contrat-fige`) ; protocole WebSocket reporté à JF-007 |
 | JF-003 | Design : jetons clair et sombre, composants `Ui*`, page `/design`, test de voix, textes `fr.ts` | JF-001 | en grande partie fait (2026-12-20, branche `feat/identite-visuelle`, ADR 0009) ; reste le test de voix |
 | [JF-004](tickets/JF-004-session-joueur-par-uuid.md) | Session du joueur : pseudo, uuid en `localStorage`, garde de routes, `401`, stockage vérifié (ADR 0003) | JB-005 (identité par uuid) | fait (2026-12-20, branche `feat/jf-004-session-uuid`) |
-| [JF-005](tickets/JF-005-salle-creer-rejoindre-quitter.md) | Salle : créer, rejoindre par code ou lien, quitter, liste des joueurs (REST, lecture régulière en attendant JF-006) | JB-006 (salle) | à faire |
+| [JF-005](tickets/JF-005-salle-creer-rejoindre-quitter.md) | Salle : créer, rejoindre par code ou lien, quitter, liste des joueurs (REST, lecture régulière en attendant JF-006) | JB-006 (salle) | fait (2026-12-20, branche `feat/jf-005-salles`) |
 | JF-006 | Client temps réel : machine d'états, ticket, `hello`, reprise, faux serveur de test | JB-007 | à faire |
 | JF-007 | Premier plateau (jeu traceur) : vue, intentions, aide « Comment on joue ? », annonces `aria-live` | JB-008 | à faire |
 | JF-008 | Reprise visible : bandeau « On te reconnecte… », coupure réseau en bout en bout, WebKit | JB-009 | à faire |
