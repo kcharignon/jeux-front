@@ -25,3 +25,6 @@ blob-report/
 /.claude/settings.local.json
 /.claude/worktrees/
 /.claude/scheduled_tasks.lock
+
+# Captures d'ecran lues a la main (make e2e-visual) : jamais dans git
+captures/

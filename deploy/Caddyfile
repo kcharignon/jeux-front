@@ -1,0 +1,31 @@
+# Serveur du site statique (image de release). Aucun nom de domaine ici : la bordure du serveur
+# (autre depot) termine le TLS, relaie /api et /ws vers le back et pose la CSP (JF-010).
+{
+	auto_https off
+	admin off
+}
+
+:8080 {
+	root * /srv
+	encode zstd gzip
+
+	# Application a page unique : tout chemin inconnu rend index.html, sauf /api et /ws qui ne sont jamais ici.
+	@pas_api not path /api/* /ws
+	handle @pas_api {
+		try_files {path} /index.html
+		file_server
+	}
+	handle {
+		respond "" 404
+	}
+
+	header {
+		X-Content-Type-Options nosniff
+		Referrer-Policy no-referrer
+		-Server
+	}
+	@actifs path /assets/*
+	header @actifs Cache-Control "public, max-age=31536000, immutable"
+	@page path / /index.html
+	header @page Cache-Control "no-cache"
+}

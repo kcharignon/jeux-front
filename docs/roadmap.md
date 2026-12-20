@@ -9,7 +9,7 @@ Règles : un ticket = une branche = une PR ; on coche ici dans la même PR ; un 
 | Ticket | Titre | Attend (back) | État |
 |---|---|---|---|
 | JF-000 | Cadrage : valider les ADR du front avec le propriétaire (en même temps que JB-001 du back) | JB-001 | à faire |
-| [JF-001](tickets/JF-001-squelette-docker-qualite-ci.md) | Squelette : Vue, Vite, TypeScript strict, Docker, `make`, qualité, CI | — | à faire |
+| [JF-001](tickets/JF-001-squelette-docker-qualite-ci.md) | Squelette : Vue, Vite, TypeScript strict, Docker, `make`, qualité, CI | — | fait (2026-12-20, branche `feat/jf-001-squelette`) |
 | [JF-002](tickets/JF-002-contrat-fige-et-client-genere.md) | Contrat figé, client REST et types du protocole générés, `api-verify` en CI | JB-003, JB-004 | à faire |
 | JF-003 | Design : jetons clair et sombre, composants `Ui*`, page `/design`, test de voix, textes `fr.ts` | JF-001 | à faire |
 | [JF-004](tickets/JF-004-session-joueur-par-uuid.md) | Session du joueur : pseudo, uuid en `localStorage`, garde de routes, `401`, stockage vérifié (ADR 0003) | JB-005 (identité par uuid) | à faire |

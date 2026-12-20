@@ -29,3 +29,11 @@ L'ADR 0001 dit « tout tourne dans Docker » sans dire comment. Or le front de d
 
 - **CORS avec le back sur une autre origine en développement** : l'en-tête `Authorization` déclenche des requêtes de pré-vérification et le `localStorage` change d'origine, et on teste alors autre chose que ce qui sera livré.
 - **Node sur l'hôte** : versions qui divergent de la CI.
+
+## Mise en œuvre (JF-001, 2026-12-20)
+
+- Node **26.15.1** (la LTS du jour, vérifiée sur l'image officielle), `node:26.15.1-bookworm-slim` (Debian : les navigateurs de Playwright n'existent pas pour Alpine). `.nvmrc`, `Dockerfile` et CI sont alignés.
+- Ports : **front `18173`** (`FRONT_PORT` dans `.env`), e2e `18174` (interne au conteneur). Le back occupe `18080` (API), `18082` (faux serveur) et `15432` (base) : pas de collision.
+- `compose.yaml` : service `front` (développement) et service `e2e` (profil `outils`, navigateurs dans l'image) ; `node_modules` dans le volume nommé `jeux-front_node_modules` ; `UID`/`GID` de la machine passés en argument de build ; `extra_hosts: host.docker.internal:host-gateway`.
+- Sondage du disque par Vite activé par défaut (`VITE_POLLING=1`) : sous WSL, les changements ne sont pas toujours vus sinon.
+- Images : `dev` (outils et serveur Vite), `e2e` (+ Chromium et WebKit), `construction` (`npm ci` + `vite build`), `statique` (Caddy minimal, sans domaine ni secret ; la CSP est posée par la bordure, JF-010).

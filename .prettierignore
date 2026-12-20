@@ -1,0 +1,14 @@
+node_modules
+dist
+coverage
+captures
+playwright-report
+test-results
+package-lock.json
+src/api/schema.d.ts
+api/contract.json
+docs
+.claude
+deploy
+*.md
+.github

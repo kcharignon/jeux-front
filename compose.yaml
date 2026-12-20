@@ -1,0 +1,62 @@
+# Environnement de developpement du front (ADR 0008). Tout passe par `make` : voir `make help`.
+# Le navigateur ne parle qu'a UNE origine (le serveur Vite) : /api et /ws sont relayes vers le back (BACK_URL).
+
+x-front: &front
+  build:
+    context: .
+    target: dev
+    args:
+      UID: ${DOCKER_UID:-1000}
+      GID: ${DOCKER_GID:-1000}
+  image: soiree-jeux-front:dev
+  working_dir: /app
+  environment:
+    FRONT_PORT: ${FRONT_PORT:-18173}
+    BACK_URL: ${BACK_URL:-http://host.docker.internal:18080}
+    VITE_POLLING: ${VITE_POLLING:-1}
+  # Pour joindre le back publie sur la machine (utile sous WSL / Linux, deja vrai avec Docker Desktop).
+  extra_hosts:
+    - 'host.docker.internal:host-gateway'
+  volumes:
+    - .:/app
+    # Les dependances vivent dans un volume nomme : rapide sous WSL, binaires de la bonne plateforme.
+    - node_modules:/app/node_modules
+
+services:
+  front:
+    <<: *front
+    ports:
+      - '${FRONT_PORT:-18173}:${FRONT_PORT:-18173}'
+    command: npm run dev
+    healthcheck:
+      test:
+        [
+          'CMD',
+          'node',
+          '-e',
+          "fetch('http://127.0.0.1:'+process.env.FRONT_PORT+'/').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))",
+        ]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+      start_period: 2s
+
+  # Tests de bout en bout et captures : navigateurs de Playwright dans l'image. Jamais de vrai back.
+  e2e:
+    <<: *front
+    build:
+      context: .
+      target: e2e
+      args:
+        UID: ${DOCKER_UID:-1000}
+        GID: ${DOCKER_GID:-1000}
+    image: soiree-jeux-front:e2e
+    profiles: ['outils']
+    ipc: host
+    environment:
+      FRONT_PORT: 18174
+      BACK_URL: http://127.0.0.1:1
+      VITE_POLLING: '0'
+
+volumes:
+  node_modules:
