@@ -1,0 +1,10 @@
+{
+  "v": 1,
+  "type": "welcome",
+  "payload": {
+    "version": 1,
+    "heureServeur": "midi",
+    "pingSecondes": 25,
+    "silenceMaxSecondes": 60
+  }
+}

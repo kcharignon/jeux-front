@@ -424,6 +424,238 @@
                     }
                 }
             }
+        },
+        "/api/v1/realtime/tickets": {
+            "post": {
+                "tags": [
+                    "Temps reel"
+                ],
+                "summary": "Obtenir un ticket pour ouvrir la connexion temps reel",
+                "description": "Le navigateur ne peut pas envoyer d'en-tete `Authorization` en ouvrant un WebSocket, et l'uuid du joueur ne doit jamais figurer dans une adresse. Le front demande donc un ticket ici (avec son `Bearer`), puis l'envoie dans le premier message `hello` de la connexion (protocole : `docs/realtime/protocole.md`). Le ticket est SECRET, a usage unique et valable `expireDans` secondes : en demander un nouveau a chaque (re)connexion, sans le garder ni l'afficher. Le serveur n'en conserve que l'empreinte.",
+                "operationId": "emettreTicketRealtime",
+                "responses": {
+                    "201": {
+                        "description": "Ticket emis. Rendu par cette seule reponse.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/TicketRealtime"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/NonAuthentifie"
+                    },
+                    "429": {
+                        "$ref": "#/components/responses/TropDeRequetes"
+                    },
+                    "default": {
+                        "$ref": "#/components/responses/ErreurInattendue"
+                    }
+                },
+                "security": [
+                    {
+                        "JoueurUuid": []
+                    }
+                ]
+            }
+        },
+        "/api/v1/jeux": {
+            "get": {
+                "tags": [
+                    "Jeu"
+                ],
+                "summary": "Lister les jeux auxquels on peut jouer",
+                "description": "Le catalogue du serveur : l'hote en choisit un pour lancer une partie dans sa salle. Un jeu n'a que son identifiant stable, son nom et ses bornes de joueurs.",
+                "operationId": "listerJeux",
+                "responses": {
+                    "200": {
+                        "description": "Les jeux, dans un ordre stable.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "required": [
+                                        "member",
+                                        "totalItems"
+                                    ],
+                                    "properties": {
+                                        "member": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/components/schemas/Jeu"
+                                            }
+                                        },
+                                        "totalItems": {
+                                            "type": "integer",
+                                            "example": 1
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/NonAuthentifie"
+                    },
+                    "429": {
+                        "$ref": "#/components/responses/TropDeRequetes"
+                    },
+                    "default": {
+                        "$ref": "#/components/responses/ErreurInattendue"
+                    }
+                },
+                "security": [
+                    {
+                        "JoueurUuid": []
+                    }
+                ]
+            }
+        },
+        "/api/v1/salles/{code}/parties": {
+            "post": {
+                "tags": [
+                    "Jeu"
+                ],
+                "summary": "Lancer une partie dans sa salle (hote seulement)",
+                "description": "Reserve a l'hote. Les joueurs de la partie sont les membres presents dans la salle a cet instant, dans l'ordre d'arrivee ; qui arrive apres regarde. Rend la salle, dont `partie` est desormais renseignee (`jeu`, `id`) : le front passe a l'ecran du jeu. Tout ou rien : si le jeu refuse, la salle ne change pas.",
+                "operationId": "lancerPartie",
+                "parameters": [
+                    {
+                        "$ref": "#/components/parameters/CodeSalle"
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/LancerPartieCorps"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "La partie est lancee ; la salle a jour.",
+                        "headers": {
+                            "Location": {
+                                "description": "La salle : `/api/v1/salles/{code}`.",
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        },
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Salle"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "$ref": "#/components/responses/RequeteInvalide"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/NonAuthentifie"
+                    },
+                    "403": {
+                        "description": "Le joueur n'est pas dans la salle (`PAS_DANS_LA_SALLE`) ou n'en est pas l'hote (`PAS_HOTE`).",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Erreur"
+                                },
+                                "examples": {
+                                    "pasDansLaSalle": {
+                                        "value": {
+                                            "error": {
+                                                "message": "PAS_DANS_LA_SALLE"
+                                            }
+                                        }
+                                    },
+                                    "pasHote": {
+                                        "value": {
+                                            "error": {
+                                                "message": "PAS_HOTE"
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Code de salle inconnu (`SALLE_INTROUVABLE`) ou jeu absent du catalogue (`JEU_INCONNU`).",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Erreur"
+                                },
+                                "examples": {
+                                    "salleIntrouvable": {
+                                        "value": {
+                                            "error": {
+                                                "message": "SALLE_INTROUVABLE"
+                                            }
+                                        }
+                                    },
+                                    "jeuInconnu": {
+                                        "value": {
+                                            "error": {
+                                                "message": "JEU_INCONNU"
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "Une partie est deja en cours dans la salle : `PARTIE_EN_COURS`. Rien ne change.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Erreur"
+                                },
+                                "example": {
+                                    "error": {
+                                        "message": "PARTIE_EN_COURS"
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Le nombre de joueurs de la salle n'est pas celui que le jeu accepte : `NOMBRE_DE_JOUEURS_INVALIDE` (le catalogue donne les bornes).",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Erreur"
+                                },
+                                "example": {
+                                    "error": {
+                                        "message": "NOMBRE_DE_JOUEURS_INVALIDE"
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "$ref": "#/components/responses/TropDeRequetes"
+                    },
+                    "default": {
+                        "$ref": "#/components/responses/ErreurInattendue"
+                    }
+                },
+                "security": [
+                    {
+                        "JoueurUuid": []
+                    }
+                ]
+            }
         }
     },
     "components": {
@@ -564,7 +796,9 @@
                     "code",
                     "capacite",
                     "expireLe",
-                    "joueurs"
+                    "seq",
+                    "joueurs",
+                    "partie"
                 ],
                 "properties": {
                     "code": {
@@ -583,23 +817,45 @@
                         "format": "date-time",
                         "example": "2026-12-20T02:30:00+00:00"
                     },
+                    "seq": {
+                        "description": "Numero du dernier evenement de salle deja reflete par cet etat (journal de la salle, ADR 0011). Le temps reel reprend a `seq + 1` : aucun trou entre cette lecture et l'ouverture du WebSocket.",
+                        "type": "integer",
+                        "example": 3
+                    },
                     "joueurs": {
-                        "description": "Membres, dans l'ordre d'arrivee. Le pseudo est unique dans la salle a chaque instant, mais il PEUT changer (`changerPseudo`) : ne pas s'en servir comme cle durable (l'ordre d'arrivee, lui, ne change pas).",
+                        "description": "Membres, dans l'ordre d'arrivee. Le pseudo est unique dans la salle a chaque instant, mais il PEUT changer (`changerPseudo`) : la cle d'un membre est son `id`, pas son pseudo (l'ordre d'arrivee ne change pas non plus).",
                         "type": "array",
                         "items": {
                             "$ref": "#/components/schemas/JoueurDansSalle"
                         }
+                    },
+                    "partie": {
+                        "description": "La partie que joue la salle (lancee par l'hote : `lancerPartie`), ou null s'il n'y en a pas. Le temps reel l'annonce par l'evenement de salle `partie.lancee`.",
+                        "type": "object",
+                        "nullable": true,
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/PartieEnCours"
+                            }
+                        ]
                     }
                 },
                 "type": "object"
             },
             "JoueurDansSalle": {
                 "required": [
+                    "id",
                     "pseudo",
                     "estHote",
                     "estMoi"
                 ],
                 "properties": {
+                    "id": {
+                        "description": "Identifiant PUBLIC du membre dans cette salle : 8 caracteres de l'alphabet des codes, opaque. Stable tant qu'il reste dans la salle (un renommage le garde ; partir puis revenir en donne un autre). C'est la cle a utiliser dans l'interface et dans les evenements du temps reel. Ce n'est PAS l'identifiant du joueur (secret).",
+                        "type": "string",
+                        "pattern": "^[ABCDEFGHJKMNPQRSTUVWXYZ2-9]{8}$",
+                        "example": "R4TQ8M2K"
+                    },
                     "pseudo": {
                         "type": "string",
                         "example": "Lea"
@@ -710,6 +966,13 @@
                     "SALLE_INTROUVABLE",
                     "SALLE_PLEINE",
                     "PSEUDO_DEJA_PRIS",
+                    "PAS_HOTE",
+                    "PARTIE_EN_COURS",
+                    "PARTIE_INTROUVABLE",
+                    "JEU_INCONNU",
+                    "NOMBRE_DE_JOUEURS_INVALIDE",
+                    "ACTION_ILLEGALE",
+                    "PARTIE_TERMINEE",
                     "TROP_DE_REQUETES",
                     "ERREUR_INTERNE"
                 ]
@@ -728,6 +991,92 @@
                     }
                 },
                 "type": "object"
+            },
+            "TicketRealtime": {
+                "required": [
+                    "ticket",
+                    "expireDans"
+                ],
+                "properties": {
+                    "ticket": {
+                        "description": "Ticket SECRET, a usage unique, a envoyer dans le message `hello` de la connexion WebSocket. 43 caracteres base64url. Rendu par cette seule reponse ; jamais dans une adresse, un journal ou l'interface.",
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9_-]{43}$",
+                        "example": "q3H2n0kXw7e-1B9sZr5Yp4TfGv8uJm6LdA_cOiRhNzE"
+                    },
+                    "expireDans": {
+                        "description": "Secondes de validite (30) : ouvrir la connexion tout de suite.",
+                        "type": "integer",
+                        "example": 30
+                    }
+                },
+                "type": "object"
+            },
+            "Jeu": {
+                "required": [
+                    "id",
+                    "nom",
+                    "joueursMin",
+                    "joueursMax"
+                ],
+                "properties": {
+                    "id": {
+                        "description": "Identifiant stable du jeu, celui a donner pour lancer une partie.",
+                        "type": "string",
+                        "example": "dessine-des-mots"
+                    },
+                    "nom": {
+                        "description": "Nom a afficher.",
+                        "type": "string",
+                        "example": "Dessine des mots"
+                    },
+                    "joueursMin": {
+                        "description": "Nombre minimal de joueurs pour lancer une partie.",
+                        "type": "integer",
+                        "example": 2
+                    },
+                    "joueursMax": {
+                        "description": "Nombre maximal de joueurs.",
+                        "type": "integer",
+                        "example": 8
+                    }
+                },
+                "type": "object"
+            },
+            "PartieEnCours": {
+                "required": [
+                    "jeu",
+                    "id"
+                ],
+                "properties": {
+                    "jeu": {
+                        "description": "Identifiant du jeu (`listerJeux`).",
+                        "type": "string",
+                        "example": "dessine-des-mots"
+                    },
+                    "id": {
+                        "description": "Identifiant de la partie (uuid v7). Ce n'est PAS un secret (celui du joueur l'est) : le temps reel le cite dans les messages du jeu.",
+                        "type": "string",
+                        "format": "uuid",
+                        "example": "018f0000-0000-7000-8000-000000000009"
+                    }
+                },
+                "type": "object"
+            },
+            "LancerPartieCorps": {
+                "required": [
+                    "jeu"
+                ],
+                "properties": {
+                    "jeu": {
+                        "description": "Identifiant d'un jeu du catalogue (`listerJeux`).",
+                        "type": "string",
+                        "example": "dessine-des-mots",
+                        "default": "",
+                        "maxLength": 60
+                    }
+                },
+                "type": "object"
             }
         }
     },
@@ -743,6 +1092,14 @@
         {
             "name": "Salle",
             "description": "Salles temporaires : creer, rejoindre par code, quitter"
+        },
+        {
+            "name": "Jeu",
+            "description": "Catalogue des jeux et parties"
+        },
+        {
+            "name": "Temps reel",
+            "description": "Connexion WebSocket : ticket d'ouverture (le protocole est dans docs/realtime/)"
         }
     ]
 }

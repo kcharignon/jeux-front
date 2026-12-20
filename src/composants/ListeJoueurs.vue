@@ -5,7 +5,7 @@ import UiEtiquette from './UiEtiquette.vue'
 import UiIllustration from './UiIllustration.vue'
 
 // Les joueurs de la salle, dans l'ordre d'arrivee (qui ne change jamais, meme quand quelqu'un change de pseudo) : la cle
-// de liste est la PLACE, jamais le pseudo (il peut changer entre deux lectures). Sa propre ligne est un bouton : la toucher
+// de liste est l'identifiant PUBLIC du membre, jamais le pseudo (il peut changer entre deux lectures). Sa propre ligne est un bouton : la toucher
 // ouvre « Changer de pseudo ». « Hote » et « toi » sont des MOTS : l'information ne tient jamais a la couleur du pion.
 defineProps<{ joueurs: readonly JoueurDansSalle[] }>()
 const emit = defineEmits<{ renommer: [] }>()
@@ -19,7 +19,7 @@ function styleDuPion(index: number) {
 
 <template>
   <ul :aria-label="t('salle.joueurs')" class="flex flex-col gap-2">
-    <li v-for="(joueur, index) in joueurs" :key="index">
+    <li v-for="(joueur, index) in joueurs" :key="joueur.id">
       <component
         :is="joueur.estMoi ? 'button' : 'div'"
         :type="joueur.estMoi ? 'button' : undefined"

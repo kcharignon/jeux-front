@@ -913,8 +913,7 @@ describe('la salle a plusieurs : decor et illustration', () => {
     expect(app?.page.text()).toContain('On attend tes amis.')
     expect(app?.page.find('.fixed.-z-10').exists()).toBe(false)
 
-    const salle = back.salles.get(CODE)
-    if (salle) salle.membres.push({ id: back.ajouterJoueur('Tom'), pseudo: 'Tom' })
+    back.ajouterMembre(CODE, 'Tom')
     app?.demonter()
     app = await monterApplication(creerStubFauxBack(back), '/')
     await attendreTexte('2 joueurs sur 8')

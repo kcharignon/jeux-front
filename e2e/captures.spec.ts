@@ -220,8 +220,7 @@ test('salle : panneaux et dialogue a 360 px', async ({ page, context }) => {
   await page.screenshot({ path: 'captures/salle-pleine-360x640.png' })
 
   // pseudo deja pris (le joueur « Léa » existe deja dans la salle H3W9YC)
-  const salle = back.salles.get('H3W9YC')
-  salle?.membres.push({ id: back.ajouterJoueur('Lea'), pseudo: 'Lea' })
+  back.ajouterMembre('H3W9YC', 'Lea')
   await page.goto('/salle/H3W9YC')
   await expect(page.getByText('Quelqu’un a déjà ce pseudo dans cette salle.')).toBeVisible()
   await page.screenshot({ path: 'captures/salle-pseudo-pris-360x640.png' })

@@ -1,0 +1,127 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://soiree-jeux.kantin.eu/schemas/realtime/v1/commun.json",
+  "title": "Types communs",
+  "description": "Briques réutilisées par les schémas des messages. Même formes que le contrat REST (docs/api/openapi.json).",
+  "$defs": {
+    "CodeSalle": {
+      "description": "Code de la salle : 6 caractères en majuscules.",
+      "type": "string",
+      "pattern": "^[ABCDEFGHJKMNPQRSTUVWXYZ2-9]{6}$"
+    },
+    "MembreId": {
+      "description": "Identifiant PUBLIC d’un membre dans une salle (jamais l’uuid du joueur).",
+      "type": "string",
+      "pattern": "^[ABCDEFGHJKMNPQRSTUVWXYZ2-9]{8}$"
+    },
+    "Pseudo": {
+      "description": "Pseudo normalisé (2 à 20 caractères côté API ; borne large ici pour rester compatible si la règle évolue).",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 80
+    },
+    "Instant": {
+      "description": "Date et heure UTC, RFC 3339.",
+      "type": "string",
+      "format": "date-time",
+      "maxLength": 40
+    },
+    "IdIntention": {
+      "description": "Identifiant choisi par le client pour une intention (sert d’accusé et d’idempotence).",
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_-]{1,64}$"
+    },
+    "Seq": {
+      "description": "Numéro d’événement de salle, sans trou, croissant depuis 1 (0 = aucun événement connu).",
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991
+    },
+    "JoueurDansSalle": {
+      "type": "object",
+      "required": ["id", "pseudo", "estHote", "estMoi"],
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/MembreId"
+        },
+        "pseudo": {
+          "$ref": "#/$defs/Pseudo"
+        },
+        "estHote": {
+          "type": "boolean"
+        },
+        "estMoi": {
+          "description": "Vrai pour le joueur auquel ce message est adressé.",
+          "type": "boolean"
+        }
+      }
+    },
+    "Salle": {
+      "description": "Même forme que le schéma `Salle` du contrat REST.",
+      "type": "object",
+      "required": ["code", "capacite", "expireLe", "seq", "joueurs", "partie"],
+      "additionalProperties": false,
+      "properties": {
+        "code": {
+          "$ref": "#/$defs/CodeSalle"
+        },
+        "capacite": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 8
+        },
+        "expireLe": {
+          "$ref": "#/$defs/Instant"
+        },
+        "seq": {
+          "$ref": "#/$defs/Seq"
+        },
+        "joueurs": {
+          "type": "array",
+          "maxItems": 8,
+          "items": {
+            "$ref": "#/$defs/JoueurDansSalle"
+          }
+        },
+        "partie": {
+          "description": "La partie que joue la salle, ou null s'il n'y en a pas.",
+          "oneOf": [
+            {
+              "$ref": "#/$defs/PartieEnCours"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    },
+    "Presents": {
+      "description": "Membres actuellement connectés en temps réel (état éphémère du serveur temps réel, ADR 0011 point 6).",
+      "type": "array",
+      "maxItems": 8,
+      "uniqueItems": true,
+      "items": {
+        "$ref": "#/$defs/MembreId"
+      }
+    },
+    "PartieEnCours": {
+      "description": "Même forme que le schéma `PartieEnCours` du contrat REST.",
+      "type": "object",
+      "required": ["jeu", "id"],
+      "additionalProperties": false,
+      "properties": {
+        "jeu": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "id": {
+          "type": "string",
+          "format": "uuid"
+        }
+      }
+    }
+  }
+}

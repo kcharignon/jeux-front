@@ -1,0 +1,13 @@
+{
+  "v": 1,
+  "type": "room.event",
+  "seq": 6,
+  "payload": {
+    "code": "K7M2QX",
+    "nom": "membre.parti",
+    "donnees": {
+      "membreId": "ZP9D4E6F",
+      "nouvelHoteId": null
+    }
+  }
+}
