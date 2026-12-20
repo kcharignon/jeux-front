@@ -3,8 +3,14 @@ import { computed, onMounted, ref } from 'vue'
 
 import type { Salle } from '../api/types'
 import { heureDeFermeture } from '../fonctionnalites/salle/heure'
-import { copierLien, inviter, lienInvitation } from '../fonctionnalites/salle/invitation'
+import {
+  copierCode,
+  copierLien,
+  inviter,
+  lienInvitation,
+} from '../fonctionnalites/salle/invitation'
 import { t } from '../i18n'
+import BoutonCopierCode from './BoutonCopierCode.vue'
 import CodeSalle from './CodeSalle.vue'
 import DialogueChangerPseudo from './DialogueChangerPseudo.vue'
 import FondDecor from './FondDecor.vue'
@@ -34,9 +40,12 @@ const emit = defineEmits<{ quitter: [] }>()
 const titre = ref<InstanceType<typeof CodeSalle> | null>(null)
 const confirmation = ref(false)
 const renommage = ref(false)
-// Phrase brievement annoncee (« Lien copie », « Pseudo change ») ; elle disparait seule.
+// Phrase brievement annoncee (« Lien copie », « Code copie », « Pseudo change ») ; elle disparait seule.
 const info = ref<string | null>(null)
-const lienAMain = ref<string | null>(null)
+// L'icone du bouton « Copier le code » devient une coche pendant la meme duree.
+const codeCopie = ref(false)
+// Texte que le presse-papiers a refuse : montre dans un champ qui se selectionne, a copier a la main.
+const aMain = ref<{ valeur: string; etiquette: string; aide: string } | null>(null)
 let minuteurInfo: ReturnType<typeof setTimeout> | undefined
 
 const seul = computed(() => props.salle.joueurs.length <= 1)
@@ -50,22 +59,49 @@ const statut = computed(() => info.value ?? props.annonces.join(' '))
 // Son propre pseudo dans cette salle (il peut differer de celui du joueur apres une correction a l'arrivee).
 const monPseudo = computed(() => props.salle.joueurs.find((joueur) => joueur.estMoi)?.pseudo ?? '')
 
-function montrerInfo(texte: string) {
+function montrerInfo(texte: string, coche = false) {
   info.value = texte
+  codeCopie.value = coche
   clearTimeout(minuteurInfo)
-  minuteurInfo = setTimeout(() => (info.value = null), 3000)
+  minuteurInfo = setTimeout(() => {
+    info.value = null
+    codeCopie.value = false
+  }, 3000)
 }
-const montrerCopie = () => montrerInfo(t('salle.copie'))
+function montrerCopie() {
+  aMain.value = null
+  montrerInfo(t('salle.copie'))
+}
+const montrerLienAMain = () => {
+  aMain.value = {
+    valeur: lienInvitation(props.salle.code),
+    etiquette: t('salle.lienEtiquette'),
+    aide: t('salle.copierAMain'),
+  }
+}
 
 async function inviterAmi() {
   const resultat = await inviter(props.salle.code)
   if (resultat === 'copie') montrerCopie()
-  if (resultat === 'refuse') lienAMain.value = lienInvitation(props.salle.code)
+  if (resultat === 'refuse') montrerLienAMain()
 }
 
 async function copier() {
   if (await copierLien(lienInvitation(props.salle.code))) montrerCopie()
-  else lienAMain.value = lienInvitation(props.salle.code)
+  else montrerLienAMain()
+}
+
+async function copierLeCode() {
+  if (await copierCode(props.salle.code)) {
+    aMain.value = null
+    montrerInfo(t('salle.codeCopie'), true)
+  } else {
+    aMain.value = {
+      valeur: props.salle.code,
+      etiquette: t('salle.codeEtiquette'),
+      aide: t('salle.copierCodeAMain'),
+    }
+  }
 }
 
 function confirmerDepart() {
@@ -79,7 +115,9 @@ onMounted(() => titre.value?.focaliser())
 <template>
   <main class="mx-auto flex min-h-dvh w-full max-w-md flex-col gap-4 px-5 py-6">
     <FondDecor v-if="!seul" />
-    <CodeSalle ref="titre" :code="salle.code" />
+    <CodeSalle ref="titre" :code="salle.code">
+      <BoutonCopierCode :copie="codeCopie" @copier="copierLeCode" />
+    </CodeSalle>
     <p v-if="message" class="text-center text-doux">{{ message }}</p>
     <p class="text-center text-lg font-bold">{{ compte }}</p>
     <ListeJoueurs :joueurs="salle.joueurs" @renommer="renommage = true" />
@@ -97,11 +135,11 @@ onMounted(() => titre.value?.focaliser())
     <p role="status" aria-live="polite" class="min-h-6 text-center text-sm text-doux">
       {{ statut }}
     </p>
-    <div v-if="lienAMain" class="flex flex-col gap-1">
+    <div v-if="aMain" class="flex flex-col gap-1">
       <UiChamp
-        :model-value="lienAMain"
-        :etiquette="t('salle.lienEtiquette')"
-        :aide="t('salle.copierAMain')"
+        :model-value="aMain.valeur"
+        :etiquette="aMain.etiquette"
+        :aide="aMain.aide"
         readonly
         @focus="($event.target as HTMLInputElement).select()"
       />

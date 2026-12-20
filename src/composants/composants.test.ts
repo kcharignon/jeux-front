@@ -2,6 +2,8 @@ import { mount } from '@vue/test-utils'
 import { describe, expect, it, vi } from 'vitest'
 import { nextTick } from 'vue'
 
+import BoutonCopierCode from './BoutonCopierCode.vue'
+import CodeSalle from './CodeSalle.vue'
 import UiIllustration from './UiIllustration.vue'
 import FondDecor from './FondDecor.vue'
 import UiBouton from './UiBouton.vue'
@@ -38,6 +40,38 @@ describe('UiBouton', () => {
     const discret = mount(UiBouton, { props: { variante: 'discret' } })
     expect(secondaire.classes()).toContain('border-primaire')
     expect(discret.classes()).toContain('underline')
+  })
+})
+
+describe('BoutonCopierCode', () => {
+  it('se nomme « Copier le code », cache son icone et signale le toucher', async () => {
+    const bouton = mount(BoutonCopierCode, { props: { copie: false } })
+    expect(bouton.get('button').attributes('type')).toBe('button')
+    expect(bouton.get('button').text()).toBe('Copier le code')
+    expect(bouton.get('svg').attributes('aria-hidden')).toBe('true')
+    expect(bouton.find('[data-icone="copier"]').exists()).toBe(true)
+    await bouton.get('button').trigger('click')
+    expect(bouton.emitted('copier')).toHaveLength(1)
+  })
+
+  it('montre une coche quand le code vient d’être copié, sans changer de nom', () => {
+    const bouton = mount(BoutonCopierCode, { props: { copie: true } })
+    expect(bouton.find('[data-icone="coche"]').exists()).toBe(true)
+    expect(bouton.find('[data-icone="copier"]').exists()).toBe(false)
+    expect(bouton.get('button').text()).toBe('Copier le code')
+  })
+})
+
+describe('CodeSalle', () => {
+  it('lit la salle lettre par lettre, garde le code visible et pose le slot hors du titre', () => {
+    const code = mount(CodeSalle, {
+      props: { code: 'K7M2QX' },
+      slots: { default: '<i id="a-cote" />' },
+    })
+    expect(code.get('h1').text()).toBe('SalleK7M2QXK 7 M 2 Q X')
+    expect(code.get('h1 [aria-hidden="true"]').text()).toBe('K7M2QX')
+    expect(code.find('h1 #a-cote').exists()).toBe(false)
+    expect(code.find('#a-cote').exists()).toBe(true)
   })
 })
 

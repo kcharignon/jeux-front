@@ -8,13 +8,21 @@ export function lienInvitation(code: string, origine: string = globalThis.locati
 /** `partage` : la feuille de partage s'est ouverte ; `annule` : le joueur l'a fermee (pas une erreur) ; `copie` / `refuse` : presse-papiers. */
 export type ResultatInvitation = 'partage' | 'annule' | 'copie' | 'refuse'
 
-export async function copierLien(lien: string): Promise<boolean> {
+/** Copie un texte dans le presse-papiers. Faux si le navigateur le refuse ou n'en a pas : l'appelant montre alors le texte a copier a la main. */
+async function copierTexte(texte: string): Promise<boolean> {
   try {
-    await navigator.clipboard.writeText(lien)
+    await navigator.clipboard.writeText(texte)
     return true
   } catch {
     return false
   }
+}
+
+export const copierLien = copierTexte
+
+/** Copie le code seul (majuscules, sans espace) : celui qu'on dicte ou qu'on colle dans « Rejoindre ». Le code n'est pas un secret. */
+export function copierCode(code: string): Promise<boolean> {
+  return copierTexte(code.replace(/\s+/g, '').toUpperCase())
 }
 
 /** « Inviter » : partage natif du telephone s'il existe, sinon copie du lien. */

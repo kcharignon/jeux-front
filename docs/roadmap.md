@@ -21,6 +21,7 @@ Règles : un ticket = une branche = une PR ; on coche ici dans la même PR ; un 
 | JF-010 | Livraison : image statique, release, déploiement par le back, CSP et en-têtes vérifiés | JB-010 | à faire |
 | JF-011 | Deuxième plateau à information cachée (main privée) | JB-011 | à faire |
 | [JF-012](tickets/JF-012-changer-de-pseudo.md) | Changer de pseudo, même dans une salle (dialogue, liste sans pseudo comme clé, annonces) | JB-013 | fait (2026-12-20, branche `feat/jf-012-changer-pseudo`) |
+| [JF-013](tickets/JF-013-copier-le-code.md) | Copier le code de la salle (bouton rond, icône « deux rectangles », « Code copié », secours à la main) | — | fait (2026-12-20, branche `feat/jf-013-copier-le-code`) |
 
 ## Décisions par défaut du 2026-12-20 (à confirmer par le propriétaire, réversibles)
 
@@ -31,6 +32,7 @@ Prises pour livrer vite un parcours jouable ; chacune est une ligne à changer.
 - **Heure de fermeture** : affichée discrètement dans la salle, « Salle ouverte jusqu'à 22 h 30 » (depuis `expireLe`).
 - **Un navigateur = un joueur** ; pas de gestion des joueurs fantômes (question ouverte côté back).
 - **Pas de compte. Changer de pseudo : oui, à tout moment** (décision du propriétaire du 2026-12-20, elle remplace « pas de Changer de pseudo après coup » : ticket JF-012). Un pseudo pris à l’arrivée se corrige dans la salle visée.
+- **Copier le code** (décision du propriétaire du 2026-12-20, ticket JF-013) : le code de la salle se copie d'un geste avec le bouton rond à icône « deux rectangles » à côté du code ; « Inviter » reste le seul bouton principal.
 - **Lien d'invitation** : texte neutre « Tu es invité dans la salle K7M2QX » (l'aperçu public du back est reporté).
 
 ## Hors périmètre (noté, non traité)

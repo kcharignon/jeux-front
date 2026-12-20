@@ -140,6 +140,120 @@ test('creer, inviter (partage du telephone), copier le lien, quitter', async ({
   await expect(page).toHaveURL(/\/$/)
 })
 
+/** Un presse-papiers qui refuse toute ecriture (autorisation refusee, page non securisee, vieux navigateur). */
+async function refuserLePressePapiers(context: BrowserContext) {
+  await context.addInitScript(() => {
+    Object.defineProperty(navigator, 'clipboard', {
+      value: { writeText: () => Promise.reject(new DOMException('non', 'NotAllowedError')) },
+      configurable: true,
+    })
+  })
+}
+
+test('copier le code : le presse-papiers du navigateur recoit le code de la salle, rien d’autre', async ({
+  page,
+  context,
+}) => {
+  const back = new FauxBack()
+  const id = await joueurConnu(context, back, 'Léa')
+  await brancherFauxBack(context, back)
+  await context.grantPermissions(['clipboard-read', 'clipboard-write'])
+  await page.setViewportSize({ width: 360, height: 640 })
+
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Créer une salle' }).click()
+  await expect(page.getByText('1 joueur sur 8')).toBeVisible()
+
+  // Le bouton est a cote du code, rond, d'au moins 44 px, et « Inviter » reste le seul bouton principal.
+  const copier = page.getByRole('button', { name: 'Copier le code' })
+  await expect(copier).toBeVisible()
+  const zone = await copier.boundingBox()
+  expect(zone?.width).toBeGreaterThanOrEqual(44)
+  expect(zone?.height).toBeGreaterThanOrEqual(44)
+  // Tout tient sans defiler a 360 × 640, et rien ne depasse a droite.
+  await verifierSansDebordement(page)
+  const defilement = await page.evaluate(
+    () => document.documentElement.scrollHeight - document.documentElement.clientHeight,
+  )
+  expect(defilement).toBeLessThanOrEqual(0)
+  await verifierAccessibilite(page)
+
+  // Toucher : le code (et seulement lui) est dans le presse-papiers, la phrase est annoncee.
+  await copier.click()
+  await expect(page.getByRole('status')).toHaveText('Code copié')
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(CODE)
+  expect(await page.evaluate(() => navigator.clipboard.readText())).not.toContain(id)
+  // Pendant la coche : toujours sans violation, dans les deux themes.
+  await verifierAccessibilite(page)
+  // La coche et la phrase s'effacent d'elles-memes.
+  await expect(page.getByRole('status')).toHaveText('', { timeout: 5_000 })
+  await expect(page.getByRole('button', { name: 'Copier le code' })).toBeVisible()
+})
+
+test('copier le code : presse-papiers refuse, le code est a copier a la main (champ selectionne)', async ({
+  page,
+  context,
+}) => {
+  const back = new FauxBack()
+  await joueurConnu(context, back, 'Léa')
+  await brancherFauxBack(context, back)
+  await refuserLePressePapiers(context)
+  await page.setViewportSize({ width: 360, height: 640 })
+
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Créer une salle' }).click()
+  await expect(page.getByText('1 joueur sur 8')).toBeVisible()
+  await page.getByRole('button', { name: 'Copier le code' }).click()
+
+  // Aucune fausse confirmation ; le code est dans un champ lisible, selectionne au toucher.
+  await expect(page.getByRole('status')).toHaveText('')
+  const champ = page.getByLabel('Code de la salle')
+  await expect(champ).toHaveValue(CODE)
+  await expect(page.getByText('Copie le code à la main.')).toBeVisible()
+  await champ.focus()
+  const selection = await champ.evaluate((el: HTMLInputElement) => [
+    el.selectionStart,
+    el.selectionEnd,
+  ])
+  expect(selection).toEqual([0, CODE.length])
+  await verifierSansDebordement(page)
+  await verifierAccessibilite(page)
+})
+
+test('copier le code, sur iPhone : la phrase est annoncee et le bouton se touche bien @webkit', async ({
+  page,
+  context,
+}) => {
+  const back = new FauxBack()
+  await joueurConnu(context, back, 'Léa')
+  await brancherFauxBack(context, back)
+  await context.addInitScript(() => {
+    ;(window as unknown as { copies: string[] }).copies = []
+    Object.defineProperty(navigator, 'clipboard', {
+      value: {
+        writeText: (texte: string) => {
+          ;(window as unknown as { copies: string[] }).copies.push(texte)
+          return Promise.resolve()
+        },
+      },
+      configurable: true,
+    })
+  })
+
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Créer une salle' }).click()
+  await expect(page.getByText('1 joueur sur 8')).toBeVisible()
+  const copier = page.getByRole('button', { name: 'Copier le code' })
+  const zone = await copier.boundingBox()
+  expect(zone?.width).toBeGreaterThanOrEqual(44)
+  expect(zone?.height).toBeGreaterThanOrEqual(44)
+  await copier.click()
+  await expect(page.getByRole('status')).toHaveText('Code copié')
+  expect(await page.evaluate(() => (window as unknown as { copies: string[] }).copies)).toEqual([
+    CODE,
+  ])
+})
+
 test("code tape a l'accueil : minuscules et espaces acceptes", async ({ page, context }) => {
   const back = new FauxBack()
   back.ajouterSalle(CODE, ['Tom'])

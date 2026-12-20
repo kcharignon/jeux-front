@@ -718,6 +718,157 @@ describe('inviter', () => {
   })
 })
 
+describe('copier le code', () => {
+  const lien = () => `${globalThis.location.origin}/salle/${CODE}`
+  const statut = () => app?.page.get('[role="status"][aria-live="polite"]').text()
+  const icone = () => (app?.page.find('[data-icone="coche"]').exists() ? 'coche' : 'copier')
+  /** Le champ en lecture seule (le texte a copier a la main). */
+  function champ(): HTMLInputElement {
+    if (!app) throw new Error('application non montee')
+    return app.page.get('input[readonly]').element as HTMLInputElement
+  }
+
+  function refuserLaCopie() {
+    return vi.fn<(texte: string) => Promise<void>>(() =>
+      Promise.reject(new DOMException('non', 'NotAllowedError')),
+    )
+  }
+
+  async function dansLaSalle() {
+    const back = new FauxBack()
+    joueurConnu(back, 'Léa')
+    await monter(back, '/')
+    await toucher('Créer une salle')
+    await attendreTexte('1 joueur sur 8')
+  }
+
+  it('le code est en grand, le bouton rond a icone est a son cote et se nomme « Copier le code »', async () => {
+    // Given le joueur dans sa salle
+    await dansLaSalle()
+
+    // Then le titre ne lit que la salle (lettre par lettre), le bouton est a part, icone cachee, 48 px
+    const titre = app?.page.get('h1')
+    expect(titre?.text()).toContain(CODE)
+    expect(titre?.text()).not.toContain('Copier')
+    const bouton = app?.page.findAll('button').find((b) => b.text() === 'Copier le code')
+    expect(bouton).toBeDefined()
+    expect(bouton?.classes()).toContain('rounded-full')
+    expect(bouton?.classes()).toContain('size-12')
+    expect(bouton?.get('svg').attributes('aria-hidden')).toBe('true')
+    expect(icone()).toBe('copier')
+    // et « Inviter » reste le seul bouton principal de l'ecran (les boutons des dialogues fermes ne comptent pas)
+    const principaux = app?.page
+      .findAll('button')
+      .filter((b) => !b.element.closest('dialog') && b.classes().includes('bg-primaire'))
+    expect(principaux?.map((b) => b.text())).toEqual(['Inviter'])
+  })
+
+  it('copie le code seul (majuscules, sans espace), le dit, passe en coche et ne montre aucun champ', async () => {
+    // Given un presse-papiers qui accepte
+    const writeText = vi.fn<(texte: string) => Promise<void>>(() => Promise.resolve())
+    const share = vi.fn<(donnees: ShareData) => Promise<void>>()
+    vi.stubGlobal('navigator', { share, clipboard: { writeText } })
+    await dansLaSalle()
+
+    // When il touche « Copier le code »
+    await toucher('Copier le code')
+
+    // Then le code est copie tel quel, annonce, sans partage ni champ ; l'uuid n'est nulle part
+    expect(writeText).toHaveBeenCalledTimes(1)
+    expect(writeText).toHaveBeenCalledWith(CODE)
+    expect(share).not.toHaveBeenCalled()
+    expect(statut()).toBe('Code copié')
+    expect(icone()).toBe('coche')
+    expect(app?.page.find('input[readonly]').exists()).toBe(false)
+    expect(JSON.stringify(writeText.mock.calls)).not.toContain(lireIdJoueur() ?? 'jamais')
+    // le nom du bouton ne change pas pendant la coche
+    expect(boutonExact('Copier le code').exists()).toBe(true)
+  })
+
+  it('la coche et la phrase disparaissent seules apres quelques secondes', async () => {
+    // Given un presse-papiers qui accepte, et des minuteries simulees
+    vi.useFakeTimers({
+      toFake: ['setInterval', 'clearInterval', 'setTimeout', 'clearTimeout', 'Date'],
+    })
+    vi.stubGlobal('navigator', {
+      clipboard: { writeText: vi.fn<(texte: string) => Promise<void>>(() => Promise.resolve()) },
+    })
+    const back = new FauxBack()
+    joueurConnu(back, 'Léa')
+    await monter(back, '/')
+    await toucher('Créer une salle')
+    await vi.advanceTimersByTimeAsync(0)
+    await flushPromises()
+
+    // When il copie le code
+    await toucher('Copier le code')
+    expect(statut()).toBe('Code copié')
+    expect(icone()).toBe('coche')
+
+    // Then, 3 secondes plus tard, tout est revenu
+    await vi.advanceTimersByTimeAsync(3000)
+    expect(statut()).toBe('')
+    expect(icone()).toBe('copier')
+  })
+
+  it('presse-papiers refuse : le code est montre dans un champ qui se selectionne, a copier a la main', async () => {
+    // Given un presse-papiers qui refuse
+    vi.stubGlobal('navigator', { clipboard: { writeText: refuserLaCopie() } })
+    await dansLaSalle()
+
+    // When il touche « Copier le code »
+    await toucher('Copier le code')
+
+    // Then aucune fausse confirmation, et le code est dans un champ en lecture seule
+    expect(statut()).toBe('')
+    expect(icone()).toBe('copier')
+    expect(champ().value).toBe(CODE)
+    expect(app?.page.get('label').text()).toBe('Code de la salle')
+    expect(app?.page.text()).toContain('Copie le code à la main.')
+    // et le toucher selectionne tout le texte
+    const select = vi.spyOn(champ(), 'select')
+    await app?.page.get('input[readonly]').trigger('focus')
+    expect(select).toHaveBeenCalled()
+  })
+
+  it("sans presse-papiers du tout (navigateur sans l'API), meme secours", async () => {
+    vi.stubGlobal('navigator', {})
+    await dansLaSalle()
+    await toucher('Copier le code')
+    expect(champ().value).toBe(CODE)
+    expect(statut()).toBe('')
+  })
+
+  it('une copie qui reussit ensuite efface le champ a copier a la main', async () => {
+    // Given une premiere copie refusee, puis un presse-papiers qui accepte
+    const writeText = vi
+      .fn<(texte: string) => Promise<void>>()
+      .mockRejectedValueOnce(new DOMException('non', 'NotAllowedError'))
+      .mockResolvedValue(undefined)
+    vi.stubGlobal('navigator', { clipboard: { writeText } })
+    await dansLaSalle()
+    await toucher('Copier le code')
+    expect(app?.page.find('input[readonly]').exists()).toBe(true)
+
+    // When il recommence
+    await toucher('Copier le code')
+
+    // Then le champ disparait et la copie est annoncee
+    expect(app?.page.find('input[readonly]').exists()).toBe(false)
+    expect(statut()).toBe('Code copié')
+  })
+
+  it('un seul champ a la fois : le lien refuse puis le code refuse, le dernier gagne', async () => {
+    vi.stubGlobal('navigator', { clipboard: { writeText: refuserLaCopie() } })
+    await dansLaSalle()
+    await toucher('Copier le lien')
+    expect(champ().value).toBe(lien())
+    await toucher('Copier le code')
+    expect(app?.page.findAll('input[readonly]')).toHaveLength(1)
+    expect(champ().value).toBe(CODE)
+  })
+})
+
 describe('pseudos', () => {
   it('rend les pseudos en texte, jamais en HTML, et laisse 20 caracteres sans espace passer a la ligne', async () => {
     const back = new FauxBack()

@@ -280,3 +280,45 @@ test("changer de pseudo depuis l'accueil a 360 px", async ({ page, context }) =>
   await expect(page.getByRole('dialog', { name: 'Changer de pseudo' })).toBeVisible()
   await page.screenshot({ path: 'captures/changer-pseudo-accueil-360x640.png' })
 })
+
+// « Copier le code » (JF-013) : le bouton a cote du code, la coche juste apres le toucher, puis le secours quand le
+// presse-papiers refuse (le code se copie a la main), a 360 px et sur grand ecran, clair et sombre.
+for (const theme of THEMES) {
+  for (const taille of [TAILLES[0], TAILLES[2]]) {
+    test(`copier le code ${taille.nom} ${theme}`, async ({ page, context }) => {
+      await entrerDansUneSalle(page, context, ['Tom'])
+      await context.grantPermissions(['clipboard-read', 'clipboard-write'])
+      await page.setViewportSize({ width: taille.largeur, height: taille.hauteur })
+      await page.emulateMedia({ colorScheme: theme === 'clair' ? 'light' : 'dark' })
+      await page.goto('/salle/K7M2QX')
+      await expect(page.getByText('2 joueurs sur 8')).toBeVisible()
+      await expect(page.locator('svg').first()).toBeVisible()
+      await page.screenshot({ path: `captures/copier-code-${taille.nom}-${theme}.png` })
+
+      await page.getByRole('button', { name: 'Copier le code' }).click()
+      await expect(page.getByRole('status')).toHaveText('Code copié')
+      await page.screenshot({ path: `captures/copier-code-copie-${taille.nom}-${theme}.png` })
+      expect(await page.evaluate(() => navigator.clipboard.readText())).toBe('K7M2QX')
+    })
+  }
+}
+
+test('copier le code : secours quand le presse-papiers refuse, a 360 px', async ({
+  page,
+  context,
+}) => {
+  await entrerDansUneSalle(page, context, ['Tom'])
+  await context.addInitScript(() => {
+    Object.defineProperty(navigator, 'clipboard', {
+      value: { writeText: () => Promise.reject(new DOMException('non', 'NotAllowedError')) },
+      configurable: true,
+    })
+  })
+  await page.setViewportSize({ width: 360, height: 640 })
+  await page.goto('/salle/K7M2QX')
+  await expect(page.getByText('2 joueurs sur 8')).toBeVisible()
+  await page.getByRole('button', { name: 'Copier le code' }).click()
+  await page.getByLabel('Code de la salle').focus()
+  await expect(page.getByText('Copie le code à la main.')).toBeVisible()
+  await page.screenshot({ path: 'captures/copier-code-a-la-main-360x640.png', fullPage: true })
+})

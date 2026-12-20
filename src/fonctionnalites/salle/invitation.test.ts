@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
-import { copierLien, inviter, lienInvitation } from './invitation'
+import { copierCode, copierLien, inviter, lienInvitation } from './invitation'
 
 afterEach(() => {
   vi.unstubAllGlobals()
@@ -69,5 +69,25 @@ describe('inviter', () => {
     navigateur({ ecrire: () => Promise.reject(new DOMException('non', 'NotAllowedError')) })
     expect(await inviter('K7M2QX')).toBe('refuse')
     expect(await copierLien('https://x.test/salle/K7M2QX')).toBe(false)
+  })
+})
+
+describe('copierCode', () => {
+  it('copie le code seul, en majuscules et sans espace (ni lien, ni titre)', async () => {
+    const nav = navigateur({})
+    expect(await copierCode('K7M2QX')).toBe(true)
+    expect(await copierCode(' k7m 2qx ')).toBe(true)
+    expect(nav.clipboard.writeText).toHaveBeenNthCalledWith(1, 'K7M2QX')
+    expect(nav.clipboard.writeText).toHaveBeenNthCalledWith(2, 'K7M2QX')
+  })
+
+  it('dit faux quand le presse-papiers refuse : le code sera montre pour une copie a la main', async () => {
+    navigateur({ ecrire: () => Promise.reject(new DOMException('non', 'NotAllowedError')) })
+    expect(await copierCode('K7M2QX')).toBe(false)
+  })
+
+  it("dit faux quand le navigateur n'a pas de presse-papiers", async () => {
+    vi.stubGlobal('navigator', {})
+    expect(await copierCode('K7M2QX')).toBe(false)
   })
 })

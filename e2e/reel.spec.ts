@@ -224,3 +224,44 @@ test('parcours reel : changer de pseudo en salle (autre navigateur, meme place),
     }
   }
 })
+
+test('parcours reel : copier le code de la salle, le coller a l’accueil d’un autre joueur', async ({
+  browser,
+}) => {
+  const lea = await ouvrirJoueur(browser)
+  const tom = await ouvrirJoueur(browser)
+  try {
+    await lea.contexte.grantPermissions(['clipboard-read', 'clipboard-write'])
+
+    // Lea cree la salle et copie le code avec le bouton a icone
+    await lea.page.goto('/')
+    await lea.page.getByLabel('Ton pseudo').fill(`Lea${marque}`)
+    await lea.page.getByRole('button', { name: 'Continuer' }).click()
+    await lea.page.getByRole('button', { name: 'Créer une salle' }).click()
+    await expect(lea.page.getByText('1 joueur sur 8')).toBeVisible()
+    const code = await codeAffiche(lea.page)
+    await lea.page.getByRole('button', { name: 'Copier le code' }).click()
+    await expect(lea.page.getByRole('status')).toHaveText('Code copié')
+    const copie = await lea.page.evaluate(() => navigator.clipboard.readText())
+    expect(copie).toBe(code)
+    expect(copie).toMatch(/^[A-HJKMNP-Z2-9]{6}$/)
+
+    // Tom colle ce code, tel quel, dans « Rejoindre » : il arrive dans la meme salle
+    await tom.page.goto('/')
+    await tom.page.getByLabel('Ton pseudo').fill(`Tom${marque}`)
+    await tom.page.getByRole('button', { name: 'Continuer' }).click()
+    await tom.page.getByLabel('Code de la salle').fill(copie)
+    await tom.page.getByRole('button', { name: 'Rejoindre', exact: true }).click()
+    await expect(tom.page.getByText('2 joueurs sur 8')).toBeVisible()
+    await expect(tom.page).toHaveURL(new RegExp(`/salle/${code}$`))
+  } finally {
+    for (const joueur of [lea, tom]) {
+      expect(
+        joueur.erreursConsole.filter(
+          (m) => !m.includes('404') && !m.includes('403') && !m.includes('409'),
+        ),
+      ).toEqual([])
+      await joueur.contexte.close()
+    }
+  }
+})

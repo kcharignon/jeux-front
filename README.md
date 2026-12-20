@@ -20,6 +20,8 @@ Puis ouvre **http://localhost:18173** : choisis un pseudo, crée une salle, copi
 
 **Changer de pseudo** : touche ta propre ligne dans la salle (ou « Changer de pseudo » sur l'accueil) ; les autres voient le nouveau nom, à la même place, en quelques secondes.
 
+**Copier le code** : dans la salle, le bouton rond à droite du code (l'icône « deux rectangles ») copie le code ; « Code copié » s'affiche et l'icône passe en coche. Si le navigateur refuse, le code apparaît dans un champ qui se sélectionne pour le copier à la main.
+
 - `make stop` arrête le front (et seulement lui). `make help` liste toutes les commandes.
 - Sur le faux serveur du back (`make mock` dans `jeux-back`, port 18082) : `make start-mock`.
 - Une adresse de back différente : `BACK_URL=http://host.docker.internal:PORT make start`.
