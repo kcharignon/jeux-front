@@ -23,6 +23,7 @@ Règles : un ticket = une branche = une PR ; on coche ici dans la même PR ; un 
 | [JF-012](tickets/JF-012-changer-de-pseudo.md) | Changer de pseudo, même dans une salle (dialogue, liste sans pseudo comme clé, annonces) | JB-013 | fait (2026-12-20, branche `feat/jf-012-changer-pseudo`) |
 | [JF-013](tickets/JF-013-copier-le-code.md) | Copier le code de la salle (bouton rond, icône « deux rectangles », « Code copié », secours à la main) | — | fait (2026-12-20, branche `feat/jf-013-copier-le-code`) |
 | [JF-014](tickets/JF-014-moteur-de-dessin.md) | Moteur de dessin déterministe (grille, crayon, formes, pot de peinture, annuler), vecteurs d'essai, empreintes identiques dans trois navigateurs | — | fait (2026-12-20, branche `feat/jf-014-moteur-de-dessin`) |
+| [JF-015](tickets/JF-015-interface-de-dessin.md) | Interface de dessin (zone, barre d'outils, 16 couleurs, épaisseurs, pot, annuler), mode dessinateur et lecture seule, atelier `/design/dessin` | JF-014 | fait (2026-12-20, branche `feat/jf-015-interface-de-dessin`) |
 
 ## Décisions par défaut du 2026-12-20 (à confirmer par le propriétaire, réversibles)
 

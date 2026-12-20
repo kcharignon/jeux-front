@@ -78,10 +78,9 @@ export function palettePixels(theme: Theme): Uint8Array {
   return octets
 }
 
-/** La grille en pixels RGBA (4 octets par case, opaques), prets pour un `ImageData`. */
-export function grilleEnPixels(grille: Grille, theme: Theme): Uint8ClampedArray<ArrayBuffer> {
+/** Ecrit la grille en pixels RGBA opaques dans `pixels` (4 octets par case) : permet de reutiliser le meme tampon a chaque image. */
+export function remplirPixels(grille: Grille, theme: Theme, pixels: Uint8ClampedArray): void {
   const palette = palettePixels(theme)
-  const pixels = new Uint8ClampedArray(LARGEUR * HAUTEUR * 4)
   for (let k = 0; k < LARGEUR * HAUTEUR; k++) {
     const base = (grille[k] as number) * 3
     pixels[4 * k] = palette[base] as number
@@ -89,10 +88,32 @@ export function grilleEnPixels(grille: Grille, theme: Theme): Uint8ClampedArray<
     pixels[4 * k + 2] = palette[base + 2] as number
     pixels[4 * k + 3] = 255
   }
+}
+
+/** La grille en pixels RGBA (4 octets par case, opaques), prets pour un `ImageData`. */
+export function grilleEnPixels(grille: Grille, theme: Theme): Uint8ClampedArray<ArrayBuffer> {
+  const pixels = new Uint8ClampedArray(LARGEUR * HAUTEUR * 4)
+  remplirPixels(grille, theme, pixels)
   return pixels
 }
 
 /** La grille dessinee, 1 case = 1 pixel : a poser sur un canevas de 320 × 240 (`putImageData`), puis a agrandir en CSS. */
 export function grilleEnImageData(grille: Grille, theme: Theme): ImageData {
   return new ImageData(grilleEnPixels(grille, theme), LARGEUR, HAUTEUR)
+}
+
+const ENCRE = '#1E1E24'
+const PAPIER = '#FFFFFF'
+
+function luminance(teinte: string): number {
+  const [r, v, b] = [1, 3, 5].map((debut) => {
+    const c = Number.parseInt(teinte.slice(debut, debut + 2), 16) / 255
+    return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4
+  }) as [number, number, number]
+  return 0.2126 * r + 0.7152 * v + 0.0722 * b
+}
+
+/** L'encre ou le blanc, selon ce qui se lit le mieux sur cette couleur (une coche, un point) : contraste d'au moins 3. */
+export function teinteSur(teinte: string): string {
+  return luminance(teinte) > 0.18 ? ENCRE : PAPIER
 }

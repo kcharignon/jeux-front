@@ -31,6 +31,7 @@ Puis ouvre **http://localhost:18173** : choisis un pseudo, crée une salle, copi
 
 - Le navigateur ne parle qu'à **une adresse** (`http://localhost:18173`) : le serveur de développement relaie `/api` (et `/ws`) vers le back (`BACK_URL` dans `.env`). Pas de CORS.
 - Le **moteur de dessin** (grille, crayon, formes, pot de peinture, annuler) est un module pur, `src/fonctionnalites/dessin/` : ses règles sont dans [`docs/dessin.md`](docs/dessin.md), ses vecteurs d'essai partagés avec le back dans `docs/dessin-vecteurs.json` (`make dessin-vecteurs` les régénère après un changement voulu).
+- L'**interface de dessin** (`src/composants/ZoneDessin.vue` : zone, barre d'outils, mode dessinateur et lecture seule) ne parle pas au réseau : elle reçoit les actions et émet celles du dessinateur (contrat : [`docs/dessin.md`](docs/dessin.md) §12). Pour l'essayer sans salle : `http://localhost:18173/design/dessin`.
 - Le port `18173` est propre à ce projet (jamais 5173, 80, 443, 8080, 8443). Le back utilise `18080` (API), `18082` (faux serveur) et `15432` (base).
 - Deux joueurs sur le même ordinateur : un navigateur différent ou une fenêtre privée (l'identité d'un joueur est gardée dans son navigateur).
 
