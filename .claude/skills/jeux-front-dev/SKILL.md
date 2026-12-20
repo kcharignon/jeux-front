@@ -33,11 +33,11 @@ Les sorties de `make check` se lisent **en entier** : un échec Prettier, de typ
 
 - **Types de l'API générés, jamais écrits à la main.** Appels REST par `unwrap(api.GET('/api/v1/…'))` avec le client de la session ; données serveur par TanStack Query (`queries.ts` par feature, clés exportées).
 - **Aucune règle de jeu dans un composant.** Le front affiche, saisit, envoie des intentions, relit. Désactiver un bouton d'après la vue reçue est permis ; décider d'un résultat ne l'est pas.
-- **Erreurs du back** : le message est un **code** en majuscules (`ROOM_FULL`, `NOT_YOUR_TURN`). Un code que l'écran doit distinguer reçoit son texte dans `errors` de `fr.ts` ; un code inconnu retombe sur le texte du statut HTTP. On reformule le texte, **jamais** le code.
+- **Erreurs du back** : le message est un **code** en majuscules **et en français** (`SALLE_PLEINE`, `PSEUDO_DEJA_PRIS`, schéma `CodeErreur` du contrat ; le protocole WebSocket suit la même règle : `PAS_TON_TOUR`, `ACTION_ILLEGALE`…). Un code que l'écran doit distinguer reçoit son texte dans `errors` de `fr.ts` (table typée sur l'enum : un code ajouté sans texte casse la compilation) ; un code inconnu ou une réponse sans code retombe sur le texte du statut HTTP, une coupure réseau sur `RESEAU`. On reformule le texte, **jamais** le code.
 - **Textes** : jamais de chaîne en dur ; tout dans `src/i18n/fr.ts` ; tutoiement ; une clé manquante fait un `console.warn` donc **échoue le test** ; le test de voix échoue sur un « vous », un impératif en « -ez », un point d'exclamation ou une phrase trop longue.
 - **Couleurs par jetons** (`src/design/theme.css`, clair et sombre, classes Tailwind de jeton) ; jamais d'hexadécimal dans un composant. Composants `Ui*` ; catalogue sur `/design`.
 - **Données de joueur = texte** : pseudo et nom de salle ne passent jamais par `v-html`, `innerHTML` ni `eval`.
-- **Session** (ADR 0003) : jeton en mémoire ; `localStorage` ne garde qu'un indice booléen et le dernier pseudo, **toujours dans un `try/catch`** (le navigateur peut le refuser).
+- **Session** (ADR 0003) : l'**uuid v7 du joueur** est le seul justificatif, en `localStorage` (`sj.joueur`) et en `Authorization: Bearer` vers `/api` seulement ; `sj.pseudo` pré-remplit le champ. **Toujours dans un `try/catch`** (le navigateur peut refuser), lu à chaque requête (un autre onglet peut l'avoir changé). **L'uuid est un secret** : jamais affiché, ni dans une adresse, un journal, le DOM ou le cache de requêtes. Seul `401 NON_AUTHENTIFIE` le fait oublier. Un pseudo pris se corrige par `rejoindre {pseudo}` (même uuid).
 - **CSP de production** : `default-src 'self'` ; `script-src 'self'` ; `connect-src 'self' wss://soiree-jeux.kantin.eu` ; `frame-ancestors 'none'` ; aucune image externe, aucun script en ligne. Ne rien relâcher sans ADR.
 - **Accessibilité et mobile** : WCAG AA, cibles ≥ 44 px, clavier, focus visible, deux thèmes, `prefers-reduced-motion`, jamais la couleur seule, 360 px de large, champs à 16 px au moins, zones de sécurité (encoche).
 - **Hors ligne** : le service worker (s'il existe) ne met aucune réponse de `/api` en cache et ne touche jamais `/ws`. Une action de jeu est désactivée quand la connexion est perdue, avec une explication courte.
@@ -64,7 +64,7 @@ Ajouter la clé dans `fr.ts`, brancher le code dans la table `errors`, tester la
 5. Tests : composant (vue → rendu, clic → intention, vue privée jamais exposée aux autres), un parcours de bout en bout à deux contextes de navigateur pour le jeu traceur seulement, captures lues.
 
 ### 3.4 Nom de joueur ou de salle
-Champ à 2–20 caractères, espaces normalisés côté serveur ; le front affiche toujours en texte, tronque avec une ellipse sans casser la mise en page, et gère les caractères longs ou sans espace.
+Champ à 2–20 caractères, espaces normalisés côté serveur ; le front affiche toujours en texte (`{{ }}`, jamais `v-html`) dans un `<bdi>` (un pseudo ne doit pas pouvoir inverser l'affichage de son voisin), tronque avec une ellipse sans casser la mise en page, gère les caractères longs ou sans espace, et compte les caractères comme le back (points de code : `[...pseudo].length`, pas `.length`). Le pseudo qui fait foi est celui que le back rend, pas celui qui a été tapé.
 
 ## 4. Definition of Done
 
@@ -86,7 +86,7 @@ Champ à 2–20 caractères, espaces normalisés côté serveur ; le front affic
 
 - Écrire un type d'API à la main, ou oublier `make api-update` après un changement du back.
 - Une clé de texte absente, ou un `console.warn` laissé.
-- `localStorage` sans `try/catch`, ou un jeton qui y atterrit.
+- `localStorage` sans `try/catch`, une autre clé que `sj.joueur` et `sj.pseudo`, ou l'uuid du joueur affiché, journalisé, mis dans une adresse ou gardé dans le cache de requêtes. Oublier l'uuid sur un `429`, un `5xx` ou une coupure réseau (seul `401 NON_AUTHENTIFIE` le fait).
 - Ouvrir un WebSocket depuis un composant (un seul module le fait).
 - Se fier à la couleur seule (équipes, tour) ; un glisser-déposer sans alternative au toucher.
 - Un plateau qui ne tient pas à 360 px, ou un champ de saisie en dessous de 16 px (zoom iOS).

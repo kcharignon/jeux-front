@@ -12,8 +12,8 @@ Règles : un ticket = une branche = une PR ; on coche ici dans la même PR ; un 
 | [JF-001](tickets/JF-001-squelette-docker-qualite-ci.md) | Squelette : Vue, Vite, TypeScript strict, Docker, `make`, qualité, CI | — | à faire |
 | [JF-002](tickets/JF-002-contrat-fige-et-client-genere.md) | Contrat figé, client REST et types du protocole générés, `api-verify` en CI | JB-003, JB-004 | à faire |
 | JF-003 | Design : jetons clair et sombre, composants `Ui*`, page `/design`, test de voix, textes `fr.ts` | JF-001 | à faire |
-| JF-004 | Session invité : pseudo, rafraîchissement unique, garde de routes, stockage vérifié | JB-005 | à faire |
-| JF-005 | Salle : créer, rejoindre par code ou lien, quitter, liste des joueurs (REST) | JB-006 | à faire |
+| [JF-004](tickets/JF-004-session-joueur-par-uuid.md) | Session du joueur : pseudo, uuid en `localStorage`, garde de routes, `401`, stockage vérifié (ADR 0003) | JB-005 (identité par uuid) | à faire |
+| [JF-005](tickets/JF-005-salle-creer-rejoindre-quitter.md) | Salle : créer, rejoindre par code ou lien, quitter, liste des joueurs (REST, lecture régulière en attendant JF-006) | JB-006 (salle) | à faire |
 | JF-006 | Client temps réel : machine d'états, ticket, `hello`, reprise, faux serveur de test | JB-007 | à faire |
 | JF-007 | Premier plateau (jeu traceur) : vue, intentions, aide « Comment on joue ? », annonces `aria-live` | JB-008 | à faire |
 | JF-008 | Reprise visible : bandeau « On te reconnecte… », coupure réseau en bout en bout, WebKit | JB-009 | à faire |
@@ -21,9 +21,29 @@ Règles : un ticket = une branche = une PR ; on coche ici dans la même PR ; un 
 | JF-010 | Livraison : image statique, release, déploiement par le back, CSP et en-têtes vérifiés | JB-010 | à faire |
 | JF-011 | Deuxième plateau à information cachée (main privée) | JB-011 | à faire |
 
+## Décisions par défaut du 2026-12-20 (à confirmer par le propriétaire, réversibles)
+
+Prises pour livrer vite un parcours jouable ; chacune est une ligne à changer.
+
+- **Langue du code** : français sans accent, sauf termes techniques (`View`, `Store`, `router`, `props`, `composable`…) ; noms du contrat tels quels (CLAUDE.md, ADR 0002).
+- **Quitter une salle** : une question courte à deux boutons avant d'appeler le back (« Quitter la salle ? » : **Quitter** / **Rester**).
+- **Heure de fermeture** : affichée discrètement dans la salle, « Salle ouverte jusqu'à 22 h 30 » (depuis `expireLe`).
+- **Un navigateur = un joueur** ; pas de gestion des joueurs fantômes (question ouverte côté back).
+- **Pas de compte, pas de « Changer de pseudo » après coup** : le pseudo se donne une fois, au premier passage ; un pseudo pris se corrige dans la salle visée.
+- **Lien d'invitation** : texte neutre « Tu es invité dans la salle K7M2QX » (l'aperçu public du back est reporté).
+
 ## Hors périmètre (noté, non traité)
 
 Comptes avec e-mail, historique et classements, chat, notifications push, application native.
+
+Notés au cadrage de JF-004 / JF-005 (2026-12-19), non traités, avec ce qui les débloquerait :
+
+- **Renommer un joueur** : refusé par le back (le pseudo copié dans chaque salle serait à resynchroniser). Le pseudo d'un joueur ne change pas ; **pas de « Changer de pseudo » après coup** (décision par défaut du 2026-12-20), et un pseudo pris se corrige **dans la salle**, en rappelant `rejoindre` avec `{pseudo}` (même uuid).
+- **Aperçu d'une salle avant de la rejoindre** (« Léa t'invite », salle pleine ou fermée détectée avant de taper un pseudo) : reporté par le back, ajout compatible plus tard (`GET /api/v1/salles/{code}/apercu` demandé). D'ici là : « Tu es invité dans la salle {code}. »
+- **Retrouver sa place depuis un autre navigateur ou un autre appareil** : l'identité vit dans le navigateur (ADR 0003). Hors décision du propriétaire.
+- **Deux joueurs sur un même navigateur** (même `localStorage`) : fenêtre privée ou autre navigateur ; à noter dans le `README` au premier écran branché.
+- **Choix du jeu à la création de la salle** : arrive avec le premier jeu (JF-007) ; il se fond dans « Créer une salle » pour ne pas ajouter de geste.
+- **Expulser un joueur**, renommer une salle, prolonger la durée de vie d'une salle.
 
 ## Définition de « terminé » d'un ticket
 

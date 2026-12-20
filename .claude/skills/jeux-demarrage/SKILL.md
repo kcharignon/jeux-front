@@ -25,7 +25,7 @@ Front Vue, back PHP, WebSocket, deux dépôts, `soiree-jeux.kantin.eu`, pas de n
 1. **JF-000 (cadrage)** : en séance avec le propriétaire, **en même temps que JB-001** du back (les deux dépôts partagent les décisions : invités ou comptes, jeux, hébergement). Valider les ADR du front un par un ; pas de code avant.
 2. **JF-001 (squelette)** : indépendant du back. C'est le moment de poser les garde-fous (types stricts, lint, format, couverture en cliquet, échec sur `console.warn`, Playwright) et de **prouver** qu'ils échouent quand on les viole.
 3. **JF-002 (contrat figé)** dès que le back a publié son premier contrat ; ensuite, un ticket `JF` n'avance que quand le ticket `JB` dont il dépend est fusionné.
-4. Les écrans arrivent dans l'ordre de la feuille de route : design, session invité, salle, client temps réel, premier plateau, reprise, installable, livraison.
+4. Les écrans arrivent dans l'ordre de la feuille de route : design, identité du joueur (pseudo et uuid), salle, client temps réel, premier plateau, reprise, installable, livraison.
 
 Un ticket = une branche = une PR ; on coche la feuille de route dans la même PR.
 

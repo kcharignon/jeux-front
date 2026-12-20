@@ -26,9 +26,9 @@ Décisions : ADR 0004 (client), et côté back ADR 0003 et 0005 (`../jeux-back/d
 
 ## 3. Comportement exigé
 
-1. **Ouverture** : demander un ticket (REST, à usage unique, jamais gardé), ouvrir `wss://` sur le même hôte, envoyer `hello` (ticket + derniers `seq`) dans le **premier message**. Le ticket n'est jamais dans l'adresse ; le jeton d'accès n'est jamais envoyé sur le WebSocket.
+1. **Ouverture** : demander un ticket (REST, à usage unique, jamais gardé), ouvrir `wss://` sur le même hôte, envoyer `hello` (ticket + derniers `seq`) dans le **premier message**. Le ticket n'est jamais dans l'adresse ; l'uuid du joueur n'est jamais envoyé sur le WebSocket (le ticket, demandé en REST avec `Authorization`, le remplace).
 2. **Reprise** : à chaque reconnexion `hello` porte les derniers `seq`. Les événements manquants s'appliquent dans l'ordre ; un **instantané remplace entièrement** l'état local. Un trou de `seq` ou un doublon : redemander la reprise, **jamais réparer localement**.
-3. **Reconnexion** : attente exponentielle plafonnée avec aléa ; déclenchée aussi par `visibilitychange` (retour au premier plan), `online`, et l'absence de message au-delà du ping attendu (connexion morte sans fermeture). Un refus définitif (`UNSUPPORTED_VERSION`, ticket refusé de façon répétée) mène à `closed` avec un écran clair (« Recharge la page », une action).
+3. **Reconnexion** : attente exponentielle plafonnée avec aléa ; déclenchée aussi par `visibilitychange` (retour au premier plan), `online`, et l'absence de message au-delà du ping attendu (connexion morte sans fermeture). Un refus définitif (`VERSION_NON_SUPPORTEE`, ticket refusé de façon répétée) mène à `closed` avec un écran clair (« Recharge la page », une action).
 4. **Intentions** : `id` UUID unique par intention, état « en attente » jusqu'à `ack` ou `error`, **renvoi avec le même `id`** après reconnexion (idempotence). **Aucun résultat optimiste** : l'interface peut afficher « envoyé », pas « joué ». File d'attente bornée ; au-delà, refuser proprement.
 5. **`server.shutdown`** : reconnexion douce, sans message d'erreur au joueur.
 6. **Pendant une coupure** : bandeau discret « On te reconnecte… » après environ 2 secondes, qui disparaît seul ; les actions de jeu sont désactivées jusqu'à la vue rafraîchie.

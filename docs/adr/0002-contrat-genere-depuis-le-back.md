@@ -15,7 +15,8 @@ Le back possède le contrat : `docs/api/openapi.json` (REST) et `docs/realtime/`
 3. **Mise à jour** : `make api-update ref=<sha>` (copie le contrat du back à ce commit, régénère, **le diff est relu**). Un champ ajouté est compatible ; un champ retiré ou un sens changé est une rupture : le back prévient et l'ordre de livraison est back d'abord.
 4. **Vérification en CI** : `make api-verify` échoue si les fichiers générés ne correspondent pas à la copie figée.
 5. **Concordance par les exemples** : les exemples de messages du back (`api/realtime/examples/`) sont rejoués par un test du front : chaque exemple valide est accepté par le décodeur, chaque exemple invalide est refusé.
-6. Appels REST par `unwrap(api.GET('/api/v1/…'))` avec le client de la session ; une erreur du back est un **code** en majuscules que l'écran distingue (table `errorCodes`), jamais un texte.
+6. Appels REST par `unwrap(api.GET('/api/v1/…'))` avec le client de la session (l'uuid du joueur y est ajouté par un middleware, ADR 0003) ; une erreur du back est un **code** en majuscules **et en français** (`SALLE_PLEINE`, depuis le 2026-12-19) que l'écran distingue (table `errors` de `fr.ts`, typée sur le schéma nommé `CodeErreur` du contrat : un code ajouté par le back fait échouer la compilation tant qu'il n'a pas son texte), jamais un texte du back.
+7. **Les noms qui viennent du contrat restent tels quels, en français** (schémas `Salle`, `JoueurDansSalle`, champs `salleCourante`, `estHote`, codes d'erreur, chemins `/api/v1/salles`). Les noms propres au front (composants, stores, fonctions, clés de texte) sont **en français sans accent**, sauf termes techniques (`View`, `Store`, `router`, `props`, `composable`…), comme le back (décision du propriétaire pour tout le projet, appliquée le 2026-12-20).
 
 ## Conséquences
 

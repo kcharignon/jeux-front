@@ -25,5 +25,5 @@ Le front est une SPA statique. L'infrastructure (compose, bordure, scripts de d�
 
 ## Alternatives écartées
 
-- Hébergement statique séparé (CDN) → deuxième fournisseur, CORS, cookies à régler.
+- Hébergement statique séparé (CDN) → deuxième fournisseur, CORS et en-tête `Authorization` (requêtes de pré-vérification) à régler.
 - Déploiement par l'agent sans approbation → décision du propriétaire.
