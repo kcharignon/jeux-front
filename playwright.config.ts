@@ -29,12 +29,19 @@ export default defineConfig({
       grepInvert: /@webkit|@bureau/,
       use: { ...devices['Pixel 7'] },
     },
-    // Safari (iPhone) et bureau : seulement les tests etiquetes @webkit / @bureau.
+    // Safari (iPhone), Firefox et bureau : seulement les tests etiquetes @webkit / @moteur / @bureau.
+    // @moteur : le moteur de dessin doit donner les memes empreintes dans les trois moteurs (Chromium = projet telephone).
     {
       name: 'webkit',
       testIgnore: /captures\.spec\.ts|reel\.spec\.ts/,
-      grep: /@webkit/,
+      grep: /@webkit|@moteur/,
       use: { ...devices['iPhone 14'] },
+    },
+    {
+      name: 'firefox',
+      testIgnore: /captures\.spec\.ts|reel\.spec\.ts/,
+      grep: /@moteur/,
+      use: { ...devices['Desktop Firefox'] },
     },
     {
       name: 'bureau',
