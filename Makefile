@@ -17,7 +17,7 @@ E2E     := $(COMPOSE) --profile outils run --rm --no-deps $(if $(CI),-T,) e2e
 # Valeurs par defaut de .env (une variable deja definie dans l'environnement ou en ligne de commande l'emporte, comme pour compose).
 FRONT_PORT ?= $(shell sed -n 's/^FRONT_PORT=//p' .env)
 
-.PHONY: help build install start start-mock stop restart sh logs ps lint format typecheck test check quality audit e2e e2e-visual e2e-reel api-update api-verify dessin-vecteurs
+.PHONY: help build install start start-mock stop restart sh logs ps lint format typecheck test check quality audit e2e e2e-visual e2e-reel e2e-reel-captures api-update api-verify dessin-vecteurs
 
 help: ## Liste les commandes
 	@grep -hE '^[a-zA-Z_-]+:.*## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*## "}; {printf "  \033[36m%-14s\033[0m %s\n", $$1, $$2}'
@@ -86,6 +86,10 @@ e2e-visual: ## Captures d'ecran reelles dans captures/ (a lire avant de conclure
 e2e-reel: ## Parcours complet contre le VRAI back (lance-le avant : make start dans jeux-back)
 	$(COMPOSE) --profile outils build e2e
 	$(E2E) env BACK_URL=http://host.docker.internal:18080 npm run e2e:reel
+
+e2e-reel-captures: ## Le parcours a trois contre le VRAI back, avec des captures dans captures/essai-* (a lire)
+	$(COMPOSE) --profile outils build e2e
+	$(E2E) env BACK_URL=http://host.docker.internal:18080 CAPTURES=1 npx playwright test --project=reel -g "à trois"
 
 # --------------------------------------------------------------------- contrat du back (JF-002)
 
