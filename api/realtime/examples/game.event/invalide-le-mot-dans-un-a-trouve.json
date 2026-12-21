@@ -1,0 +1,13 @@
+{
+  "v": 1,
+  "type": "game.event",
+  "seq": 6,
+  "payload": {
+    "partieId": "018f0000-0000-7000-8000-000000000009",
+    "nom": "joueur.a_trouve",
+    "donnees": {
+      "joueur": "MEMBREAC",
+      "mot": "jet-ski"
+    }
+  }
+}

@@ -35,6 +35,10 @@
             "SALLE_INTROUVABLE",
             "TROP_DE_REQUETES",
             "VERSION_NON_SUPPORTEE",
+            "PARTIE_INTROUVABLE",
+            "ACTION_ILLEGALE",
+            "PAS_DEVINEUR",
+            "PARTIE_TERMINEE",
             "ERREUR_INTERNE"
           ]
         }

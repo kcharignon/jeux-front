@@ -67,6 +67,9 @@ async function attendreTexte(texte: string) {
   await vi.waitFor(() => expect(app?.page.text()).toContain(texte))
 }
 
+// Le catalogue des jeux est lu une fois par arrivee dans la salle (jeu/lancement.test.ts) : il n'entre pas dans ces listes.
+const sansCatalogue = (appels: readonly string[]) => appels.filter((a) => a !== 'GET /api/v1/jeux')
+
 const chemin = () => app?.router.currentRoute.value.path
 
 describe('creer une salle', () => {
@@ -93,7 +96,7 @@ describe('creer une salle', () => {
     expect(courante.page.text()).toContain('Inviter')
     expect(courante.page.text()).toContain('Copier le lien')
     // et rien n'a ete relu en plus : la salle recue suffit
-    expect(stub.appels).toEqual(['GET /api/v1/moi', 'POST /api/v1/salles'])
+    expect(sansCatalogue(stub.appels)).toEqual(['GET /api/v1/moi', 'POST /api/v1/salles'])
   })
 
   it("montre l'heure de fermeture en heure locale, discretement", async () => {
@@ -139,7 +142,10 @@ describe('rejoindre par un code tape', () => {
 
     expect(chemin()).toBe(`/salle/${CODE}`)
     // `moi` etait frais (lu au demarrage, moins de 5 s) : un seul POST, aucune lecture de plus
-    expect(stub.appels).toEqual(['GET /api/v1/moi', `POST /api/v1/salles/${CODE}/rejoindre`])
+    expect(sansCatalogue(stub.appels)).toEqual([
+      'GET /api/v1/moi',
+      `POST /api/v1/salles/${CODE}/rejoindre`,
+    ])
     expect(stub.corps.at(-1)).toBeNull() // aucun pseudo envoye : celui du joueur
   })
 
@@ -162,7 +168,10 @@ describe('arrivee par un lien', () => {
     const { app: courante, stub } = await monter(back, `/salle/${CODE}`)
     await attendreTexte('3 joueurs sur 8')
 
-    expect(stub.appels).toEqual(['GET /api/v1/moi', `POST /api/v1/salles/${CODE}/rejoindre`])
+    expect(sansCatalogue(stub.appels)).toEqual([
+      'GET /api/v1/moi',
+      `POST /api/v1/salles/${CODE}/rejoindre`,
+    ])
     const liste = courante.page.get('ul').text()
     expect(liste).toContain('Tom')
     expect(liste).toContain('Zoé')
@@ -188,7 +197,7 @@ describe('arrivee par un lien', () => {
     entrerAilleurs(back, id, CODE)
     const { stub } = await monter(back, `/salle/${CODE}`)
     await attendreTexte('2 joueurs sur 8')
-    expect(stub.appels).toEqual(['GET /api/v1/moi'])
+    expect(sansCatalogue(stub.appels)).toEqual(['GET /api/v1/moi'])
   })
 
   it('rafraichissement dans la salle : on reste dans la salle, sous le meme pseudo, avec un seul appel', async () => {
@@ -200,7 +209,7 @@ describe('arrivee par un lien', () => {
     const { stub } = await monter(back, '/')
     await attendreTexte('2 joueurs sur 8')
     expect(chemin()).toBe(`/salle/${CODE}`)
-    expect(stub.appels).toEqual(['GET /api/v1/moi'])
+    expect(sansCatalogue(stub.appels)).toEqual(['GET /api/v1/moi'])
   })
 
   it("nouveau venu : pseudo puis salle, sans passer par l'accueil (POST /joueurs puis rejoindre)", async () => {
@@ -214,7 +223,10 @@ describe('arrivee par un lien', () => {
     await flushPromises()
     await attendreTexte('2 joueurs sur 8')
 
-    expect(stub.appels).toEqual(['POST /api/v1/joueurs', `POST /api/v1/salles/${CODE}/rejoindre`])
+    expect(sansCatalogue(stub.appels)).toEqual([
+      'POST /api/v1/joueurs',
+      `POST /api/v1/salles/${CODE}/rejoindre`,
+    ])
     expect(chemin()).toBe(`/salle/${CODE}`)
   })
 
@@ -301,7 +313,7 @@ describe('pseudo deja pris', () => {
     // Then deux `rejoindre` (le second avec le pseudo) et AUCUN nouveau joueur
     expect(stub.appels.filter((a) => a === 'POST /api/v1/joueurs')).toEqual([])
     expect(stub.appels.filter((a) => a.endsWith('/rejoindre'))).toHaveLength(2)
-    expect(stub.corps.at(-1)).toEqual({ pseudo: 'Léa2' })
+    expect(stub.corps.filter((c) => c !== null).at(-1)).toEqual({ pseudo: 'Léa2' })
     expect(lireIdJoueur()).toBe(id)
     expect(back.joueurs.size).toBe(3) // Léa, Tom et le joueur : pas d'orphelin
     expect(lireDernierPseudo()).toBe('Léa2')

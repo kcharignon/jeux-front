@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
 
-import type { Salle } from '../api/types'
+import type { Jeu, Salle } from '../api/types'
 import type { RaisonAbandon } from '../fonctionnalites/temps-reel/client'
+import { actionPrincipale } from '../fonctionnalites/jeu/lancement'
 import { heureDeFermeture } from '../fonctionnalites/salle/heure'
 import {
   copierCode,
@@ -15,6 +16,7 @@ import BoutonCopierCode from './BoutonCopierCode.vue'
 import CodeSalle from './CodeSalle.vue'
 import DialogueChangerPseudo from './DialogueChangerPseudo.vue'
 import FondDecor from './FondDecor.vue'
+import LancementPartie from './LancementPartie.vue'
 import ListeJoueurs from './ListeJoueurs.vue'
 import PanneauErreur from './PanneauErreur.vue'
 import UiBouton from './UiBouton.vue'
@@ -41,8 +43,23 @@ const props = defineProps<{
   /** Erreur du dernier « Quitter » : le joueur reste dans la salle. */
   erreurQuitter: unknown
   quitterEnCours: boolean
+  /** Le catalogue des jeux ; `undefined` tant qu'il n'est pas arrive. */
+  jeux?: readonly Jeu[]
+  erreurJeux?: unknown
+  /** Erreur du dernier lancement de partie, et lancement en cours. */
+  erreurLancement?: unknown
+  lancementEnCours?: boolean
 }>()
-const emit = defineEmits<{ quitter: []; relancer: []; recharger: [] }>()
+const emit = defineEmits<{
+  quitter: []
+  relancer: []
+  recharger: []
+  lancer: [jeu: string]
+  entrer: []
+  rechargerJeux: []
+}>()
+// Un seul bouton principal : « Retour dans la partie », « Lancer » (l'hote, quand il peut) ou « Inviter ».
+const principale = computed(() => actionPrincipale(props.salle, props.jeux))
 // Seules deux raisons d'arret se montrent : les autres laissent la lecture reguliere faire (rien a dire au joueur).
 const probleme = computed(() =>
   props.raisonAbandon === 'trop-de-connexions' || props.raisonAbandon === 'version'
@@ -167,8 +184,23 @@ onMounted(() => titre.value?.focaliser())
     <p v-if="lectureEnPanne" class="text-center text-sm text-doux">
       {{ t('salle.lectureEnPanne') }}
     </p>
+    <LancementPartie
+      :salle="salle"
+      :jeux="jeux"
+      :erreur-jeux="erreurJeux ?? null"
+      :erreur="erreurLancement ?? null"
+      :occupe="lancementEnCours ?? false"
+      @lancer="emit('lancer', $event)"
+      @entrer="emit('entrer')"
+      @recharger-jeux="emit('rechargerJeux')"
+    />
     <div class="flex flex-col gap-3">
-      <UiBouton @click="inviterAmi">{{ t('salle.inviter') }}</UiBouton>
+      <UiBouton
+        :variante="principale === 'inviter' ? 'primaire' : 'secondaire'"
+        @click="inviterAmi"
+      >
+        {{ t('salle.inviter') }}
+      </UiBouton>
       <UiBouton variante="secondaire" @click="copier">{{ t('salle.copier') }}</UiBouton>
     </div>
     <p role="status" aria-live="polite" class="min-h-6 text-center text-sm text-doux">

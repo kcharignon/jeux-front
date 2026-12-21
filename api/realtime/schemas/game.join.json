@@ -1,0 +1,39 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://soiree-jeux.kantin.eu/schemas/realtime/v1/game.join.json",
+  "title": "game.join",
+  "description": "Suivre une partie dont on est membre (la salle la joue). Réponse : `game.snapshot` (la vue de ce membre), `game.dessin` (le dessin déjà fait) puis `ack` (avec le `seq` courant). Un `game.join` répété repart de zéro : c’est aussi la reprise après une coupure ou un trou.",
+  "x-sens": "client vers serveur",
+  "type": "object",
+  "required": [
+    "v",
+    "type",
+    "id",
+    "payload"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "v": {
+      "const": 1
+    },
+    "type": {
+      "const": "game.join"
+    },
+    "id": {
+      "$ref": "commun.json#/$defs/IdIntention"
+    },
+    "payload": {
+      "type": "object",
+      "required": [
+        "partieId"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "partieId": {
+          "type": "string",
+          "format": "uuid"
+        }
+      }
+    }
+  }
+}

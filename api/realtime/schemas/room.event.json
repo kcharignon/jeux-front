@@ -39,7 +39,8 @@
             "membre.arrive",
             "membre.parti",
             "membre.renomme",
-            "partie.lancee"
+            "partie.lancee",
+            "partie.terminee"
           ]
         },
         "donnees": {
@@ -155,6 +156,26 @@
                   "minLength": 1,
                   "maxLength": 60
                 },
+                "partieId": {
+                  "type": "string",
+                  "format": "uuid"
+                }
+              }
+            }
+          }
+        },
+        {
+          "properties": {
+            "nom": {
+              "const": "partie.terminee"
+            },
+            "donnees": {
+              "type": "object",
+              "required": [
+                "partieId"
+              ],
+              "additionalProperties": false,
+              "properties": {
                 "partieId": {
                   "type": "string",
                   "format": "uuid"

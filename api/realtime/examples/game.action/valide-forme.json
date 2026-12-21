@@ -1,0 +1,20 @@
+{
+  "v": 1,
+  "type": "game.action",
+  "id": "a1",
+  "payload": {
+    "partieId": "018f0000-0000-7000-8000-000000000009",
+    "type": "dessiner",
+    "donnees": {
+      "op": "forme",
+      "forme": "triangle",
+      "x0": 20,
+      "y0": 20,
+      "x1": 90,
+      "y1": 80,
+      "couleur": 11,
+      "epaisseur": 2,
+      "plein": true
+    }
+  }
+}

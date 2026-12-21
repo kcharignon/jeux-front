@@ -1,0 +1,191 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://soiree-jeux.kantin.eu/schemas/realtime/v1/games/dessine-des-mots/dessin.json",
+  "title": "Actions de dessin de « Dessine des mots »",
+  "description": "Mêmes champs et mêmes bornes que le moteur de dessin du front (grille de 320 × 240 cases, 16 couleurs, 4 épaisseurs). Le serveur valide, ordonne et relaie ; chaque client rejoue la liste avec la même rastérisation.",
+  "$defs": {
+    "Colonne": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 319
+    },
+    "Ligne": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 239
+    },
+    "Couleur": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 15
+    },
+    "Epaisseur": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 3
+    },
+    "Point": {
+      "type": "array",
+      "prefixItems": [
+        {
+          "$ref": "#/$defs/Colonne"
+        },
+        {
+          "$ref": "#/$defs/Ligne"
+        }
+      ],
+      "items": false,
+      "minItems": 2,
+      "maxItems": 2
+    },
+    "Trait": {
+      "description": "Un morceau de trait. Les morceaux d’un même trait portent le même `id` ; `fin` vrai sur le dernier. Au plus 500 points par trait.",
+      "type": "object",
+      "required": [
+        "op",
+        "id",
+        "couleur",
+        "epaisseur",
+        "points",
+        "fin"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "op": {
+          "const": "trait"
+        },
+        "id": {
+          "oneOf": [
+            {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 24
+            }
+          ]
+        },
+        "couleur": {
+          "$ref": "#/$defs/Couleur"
+        },
+        "epaisseur": {
+          "$ref": "#/$defs/Epaisseur"
+        },
+        "points": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 500,
+          "items": {
+            "$ref": "#/$defs/Point"
+          }
+        },
+        "fin": {
+          "type": "boolean"
+        }
+      }
+    },
+    "Forme": {
+      "type": "object",
+      "required": [
+        "op",
+        "forme",
+        "x0",
+        "y0",
+        "x1",
+        "y1",
+        "couleur",
+        "epaisseur",
+        "plein"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "op": {
+          "const": "forme"
+        },
+        "forme": {
+          "enum": [
+            "carre",
+            "rond",
+            "triangle"
+          ]
+        },
+        "x0": {
+          "$ref": "#/$defs/Colonne"
+        },
+        "y0": {
+          "$ref": "#/$defs/Ligne"
+        },
+        "x1": {
+          "$ref": "#/$defs/Colonne"
+        },
+        "y1": {
+          "$ref": "#/$defs/Ligne"
+        },
+        "couleur": {
+          "$ref": "#/$defs/Couleur"
+        },
+        "epaisseur": {
+          "$ref": "#/$defs/Epaisseur"
+        },
+        "plein": {
+          "type": "boolean"
+        }
+      }
+    },
+    "Remplir": {
+      "type": "object",
+      "required": [
+        "op",
+        "x",
+        "y",
+        "couleur"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "op": {
+          "const": "remplir"
+        },
+        "x": {
+          "$ref": "#/$defs/Colonne"
+        },
+        "y": {
+          "$ref": "#/$defs/Ligne"
+        },
+        "couleur": {
+          "$ref": "#/$defs/Couleur"
+        }
+      }
+    },
+    "Annuler": {
+      "type": "object",
+      "required": [
+        "op"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "op": {
+          "const": "annuler"
+        }
+      }
+    },
+    "ActionDessin": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/Trait"
+        },
+        {
+          "$ref": "#/$defs/Forme"
+        },
+        {
+          "$ref": "#/$defs/Remplir"
+        },
+        {
+          "$ref": "#/$defs/Annuler"
+        }
+      ]
+    }
+  }
+}

@@ -320,7 +320,7 @@ export interface components {
          * @description Code stable que le front traduit.
          * @enum {string}
          */
-        CodeErreur: "REQUETE_INVALIDE" | "PSEUDO_INVALIDE" | "NON_AUTHENTIFIE" | "PAS_DANS_LA_SALLE" | "SALLE_INTROUVABLE" | "SALLE_PLEINE" | "PSEUDO_DEJA_PRIS" | "PAS_HOTE" | "PARTIE_EN_COURS" | "PARTIE_INTROUVABLE" | "JEU_INCONNU" | "NOMBRE_DE_JOUEURS_INVALIDE" | "ACTION_ILLEGALE" | "PARTIE_TERMINEE" | "TROP_DE_REQUETES" | "ERREUR_INTERNE";
+        CodeErreur: "REQUETE_INVALIDE" | "PSEUDO_INVALIDE" | "NON_AUTHENTIFIE" | "PAS_DANS_LA_SALLE" | "SALLE_INTROUVABLE" | "SALLE_PLEINE" | "PSEUDO_DEJA_PRIS" | "PAS_HOTE" | "PARTIE_EN_COURS" | "PARTIE_INTROUVABLE" | "JEU_INCONNU" | "NOMBRE_DE_JOUEURS_INVALIDE" | "ACTION_ILLEGALE" | "PAS_DEVINEUR" | "PARTIE_TERMINEE" | "TROP_DE_REQUETES" | "ERREUR_INTERNE";
         ChangerPseudoCorps: {
             /**
              * @description Nouveau pseudo, memes regles que `CreerJoueurCorps.pseudo`. Il remplace le pseudo du joueur ET celui qu'il porte dans sa salle.

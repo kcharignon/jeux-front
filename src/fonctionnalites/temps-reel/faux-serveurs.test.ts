@@ -160,7 +160,7 @@ describe('le faux serveur temps reel suit le protocole', () => {
     suivi.demarrer()
     await vi.advanceTimersByTimeAsync(0)
 
-    // Une soiree : une arrivee, un renommage, un depart, une coupure, une reprise, une partie, un ping
+    // Une soiree : une arrivee, un renommage, un depart, une coupure, une reprise, une partie lancee puis finie, un ping
     const tom = back.ajouterJoueur('Tom')
     appel(back, tom, 'POST', `/api/v1/salles/${CODE}/rejoindre`)
     appel(back, tom, 'PUT', '/api/v1/moi/pseudo', { pseudo: 'Thomas' })
@@ -173,6 +173,7 @@ describe('le faux serveur temps reel suit le protocole', () => {
     const zoe = back.ajouterJoueur('Zoé')
     appel(back, zoe, 'POST', `/api/v1/salles/${CODE}/rejoindre`)
     appel(back, lea, 'POST', `/api/v1/salles/${CODE}/parties`, { jeu: 'dessine-des-mots' })
+    back.terminerPartie(CODE)
     await vi.advanceTimersByTimeAsync(30_000)
     // Un instantane aussi (journal trop court)
     serveur.journalMax = 1

@@ -15,16 +15,12 @@ export function creerRouter(history: RouterHistory = createWebHistory()): Router
     history,
     routes: [
       { path: '/', name: 'accueil', component: AccueilView },
+      // La salle ET son ecran de jeu (`/salle/<code>/jeu`) sont UNE route : meme page, meme connexion en direct, aucune
+      // nouvelle arrivee quand on passe de l'un a l'autre. C'est `SalleView` qui choisit ce qu'elle montre.
       {
-        path: '/salle/:code',
+        path: '/salle/:code/:ecran(jeu)?',
         name: 'salle',
         component: SalleView,
-      },
-      // Ecran de jeu provisoire : la partie est lancee, le jeu lui-meme arrive avec le ticket suivant (JF-007).
-      {
-        path: '/salle/:code/jeu',
-        name: 'jeu',
-        component: () => import('../vues/JeuView.vue'),
       },
       {
         path: '/pseudo',

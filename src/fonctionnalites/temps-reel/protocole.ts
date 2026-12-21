@@ -66,6 +66,11 @@ export type CodeErreurTempsReel =
   | 'SALLE_INTROUVABLE'
   | 'TROP_DE_REQUETES'
   | 'VERSION_NON_SUPPORTEE'
+  // Reponses aux messages de partie (`game.*`, JF-007) : listes ici pour que le lecteur les accepte.
+  | 'PARTIE_INTROUVABLE'
+  | 'ACTION_ILLEGALE'
+  | 'PAS_DEVINEUR'
+  | 'PARTIE_TERMINEE'
   | 'ERREUR_INTERNE'
 
 const CODES_ERREUR_TEMPS_REEL: readonly string[] = [
@@ -74,6 +79,10 @@ const CODES_ERREUR_TEMPS_REEL: readonly string[] = [
   'SALLE_INTROUVABLE',
   'TROP_DE_REQUETES',
   'VERSION_NON_SUPPORTEE',
+  'PARTIE_INTROUVABLE',
+  'ACTION_ILLEGALE',
+  'PAS_DEVINEUR',
+  'PARTIE_TERMINEE',
   'ERREUR_INTERNE',
 ] satisfies CodeErreurTempsReel[]
 
@@ -91,6 +100,8 @@ export type EvenementSalle =
     }
   | { readonly nom: 'membre.renomme'; readonly membreId: string; readonly pseudo: string }
   | { readonly nom: 'partie.lancee'; readonly jeu: string; readonly partieId: string }
+  /** La partie est finie : la salle est libre (`Salle.partie` redevient `null`). */
+  | { readonly nom: 'partie.terminee'; readonly partieId: string }
 
 export interface Accueil {
   readonly version: 1
@@ -192,6 +203,11 @@ function lireEvenement(nom: unknown, donnees: unknown): EvenementSalle | null {
     const { jeu, partieId } = donnees
     if (!estTexte(jeu) || !estTexte(partieId)) return null
     return { nom, jeu, partieId }
+  }
+  if (nom === 'partie.terminee') {
+    const { partieId } = donnees
+    if (!estTexte(partieId)) return null
+    return { nom, partieId }
   }
   return null
 }

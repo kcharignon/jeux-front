@@ -1,0 +1,39 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://soiree-jeux.kantin.eu/schemas/realtime/v1/game.leave.json",
+  "title": "game.leave",
+  "description": "Ne plus suivre une partie (ne la quitte pas : c’est `POST …/quitter` sur la salle).",
+  "x-sens": "client vers serveur",
+  "type": "object",
+  "required": [
+    "v",
+    "type",
+    "id",
+    "payload"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "v": {
+      "const": 1
+    },
+    "type": {
+      "const": "game.leave"
+    },
+    "id": {
+      "$ref": "commun.json#/$defs/IdIntention"
+    },
+    "payload": {
+      "type": "object",
+      "required": [
+        "partieId"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "partieId": {
+          "type": "string",
+          "format": "uuid"
+        }
+      }
+    }
+  }
+}

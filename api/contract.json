@@ -972,6 +972,7 @@
                     "JEU_INCONNU",
                     "NOMBRE_DE_JOUEURS_INVALIDE",
                     "ACTION_ILLEGALE",
+                    "PAS_DEVINEUR",
                     "PARTIE_TERMINEE",
                     "TROP_DE_REQUETES",
                     "ERREUR_INTERNE"

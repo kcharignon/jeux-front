@@ -1,0 +1,50 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://soiree-jeux.kantin.eu/schemas/realtime/v1/game.dessin.json",
+  "title": "game.dessin",
+  "description": "Le dessin déjà fait, rejoué à la jonction (après `game.snapshot`), en morceaux dans l’ordre. `depuis` est la place de la première action du morceau dans le dessin de la manche : le client l’ajoute si `depuis` est le nombre d’actions qu’il a déjà.",
+  "x-sens": "serveur vers client",
+  "type": "object",
+  "required": [
+    "v",
+    "type",
+    "payload"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "v": {
+      "const": 1
+    },
+    "type": {
+      "const": "game.dessin"
+    },
+    "payload": {
+      "type": "object",
+      "required": [
+        "partieId",
+        "depuis",
+        "actions"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "partieId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "depuis": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 399
+        },
+        "actions": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 400,
+          "items": {
+            "$ref": "games/dessine-des-mots/dessin.json#/$defs/ActionDessin"
+          }
+        }
+      }
+    }
+  }
+}

@@ -191,9 +191,11 @@ test('parcours reel : changer de pseudo en salle (autre navigateur, meme place),
     // Lea voit le nouveau nom a la meme place (2e), annonce comme un changement et non un depart
     const noms = lea.page.getByRole('list', { name: 'Joueurs dans la salle' }).locator('bdi')
     await expect(noms).toHaveText([pseudoLea, `Tomas${marque}`], { timeout: 10_000 })
-    await expect(lea.page.getByRole('status')).toContainText(
-      `${pseudoTom} s’appelle maintenant Tomas${marque}.`,
-    )
+    // (« On te reconnecte… » est aussi un status : ici le WebSocket est refuse par le back, l'origine de ce serveur d'essai n'etant
+    // pas dans REALTIME_ORIGINES, et la salle se lit alors en repli)
+    await expect(
+      lea.page.getByRole('status').filter({ hasText: 's’appelle maintenant' }),
+    ).toContainText(`${pseudoTom} s’appelle maintenant Tomas${marque}.`)
 
     // Rafraichir : toujours le nouveau pseudo, a la meme place
     await tom.page.reload()
@@ -261,6 +263,62 @@ test('parcours reel : copier le code de la salle, le coller a l’accueil d’un
           (m) => !m.includes('404') && !m.includes('403') && !m.includes('409'),
         ),
       ).toEqual([])
+      await joueur.contexte.close()
+    }
+  }
+})
+
+test('parcours reel : l’hote lance une partie, tout le monde passe au jeu, y revient en rechargeant, un retardataire y est amene', async ({
+  browser,
+}) => {
+  const hote = await ouvrirJoueur(browser)
+  const ami = await ouvrirJoueur(browser)
+  const retard = await ouvrirJoueur(browser)
+  try {
+    await hote.page.goto('/')
+    await hote.page.getByLabel('Ton pseudo').fill(`Hol${marque}`)
+    await hote.page.getByRole('button', { name: 'Continuer' }).click()
+    await hote.page.getByRole('button', { name: 'Créer une salle' }).click()
+    await expect(hote.page.getByText('1 joueur sur 8')).toBeVisible()
+    const code = await codeAffiche(hote.page)
+    // Seul : « Lancer » est grise et dit pourquoi
+    await expect(hote.page.getByRole('button', { name: /^Lancer / })).toBeDisabled()
+    await expect(hote.page.getByText('Il faut au moins 2 joueurs.')).toBeVisible()
+
+    await ami.page.goto(`/salle/${code}`)
+    await ami.page.getByLabel('Ton pseudo').fill(`Ami${marque}`)
+    await ami.page.getByRole('button', { name: 'Rejoindre la salle' }).click()
+    await expect(ami.page.getByText('L’hôte va lancer la partie.')).toBeVisible()
+    await expect(ami.page.getByRole('button', { name: /^Lancer / })).toHaveCount(0)
+
+    // A deux, l'hote peut lancer ; tout le monde arrive sur l'ecran de jeu
+    const lancer = hote.page.getByRole('button', { name: /^Lancer / })
+    await expect(lancer).toBeEnabled({ timeout: 10_000 })
+    await lancer.click()
+    const adresseJeu = new RegExp(`/salle/${code}/jeu$`)
+    await expect(hote.page).toHaveURL(adresseJeu, { timeout: 10_000 })
+    await expect(ami.page).toHaveURL(adresseJeu, { timeout: 10_000 })
+
+    // Recharger en pleine partie ramene au jeu
+    await ami.page.reload()
+    await expect(ami.page).toHaveURL(adresseJeu, { timeout: 10_000 })
+
+    // Un retardataire ouvre le lien : il est amene a la partie
+    await retard.page.goto(`/salle/${code}`)
+    await retard.page.getByLabel('Ton pseudo').fill(`Ret${marque}`)
+    await retard.page.getByRole('button', { name: 'Rejoindre la salle' }).click()
+    await expect(retard.page).toHaveURL(adresseJeu, { timeout: 10_000 })
+
+    // Retour a la salle : la partie est la, « Retour dans la partie » ramene au jeu
+    await ami.page.getByRole('button', { name: 'Retour à la salle' }).click()
+    await expect(ami.page.getByRole('button', { name: 'Retour dans la partie' })).toBeVisible()
+    await ami.page.getByRole('button', { name: 'Retour dans la partie' }).click()
+    await expect(ami.page).toHaveURL(adresseJeu)
+  } finally {
+    for (const joueur of [hote, ami, retard]) {
+      expect(joueur.erreursConsole.filter((m) => !m.includes('404') && !m.includes('403'))).toEqual(
+        [],
+      )
       await joueur.contexte.close()
     }
   }

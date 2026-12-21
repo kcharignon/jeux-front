@@ -61,8 +61,22 @@ export const fr = {
     recharger: 'Recharger la page',
   },
   jeu: {
-    titre: 'La partie commence',
-    corps: 'Le jeu arrive bientôt ici.',
+    // Dans la salle : les jeux, le lancement de l'hote, le retour dans une partie en cours
+    titre: 'Jeux',
+    joueursDe: 'De {min} à {max} joueurs',
+    lancer: 'Lancer {jeu}',
+    pasAssez: 'Il faut au moins {n} joueurs.',
+    tropDeJoueurs: 'Il y a trop de joueurs. Il en faut {n} au plus.',
+    hoteVaLancer: 'L’hôte va lancer la partie.',
+    chargement: 'Les jeux arrivent.',
+    enCours: 'Une partie de {jeu} est en cours.',
+    retourDansLaPartie: 'Retour dans la partie',
+    // Sur l'ecran de jeu (provisoire : le jeu lui-meme arrive avec JF-007)
+    partieEnCours: 'La partie est en cours.',
+    bientot: 'Le jeu arrive bientôt ici.',
+    finie: 'La partie est finie.',
+    rejouer: 'Rejouer',
+    hotePeutRelancer: 'L’hôte peut relancer une partie.',
     retour: 'Retour à la salle',
   },
   ailleurs: {
@@ -246,6 +260,11 @@ export const fr = {
       passe: 'Cette action n’est pas permise maintenant.',
       sauf: 'Rien n’a changé.',
       faire: 'Regarde l’écran, puis réessaie.',
+    },
+    PAS_DEVINEUR: {
+      passe: 'Tu ne peux pas deviner maintenant.',
+      sauf: 'Rien n’a changé.',
+      faire: 'Attends le prochain dessin.',
     },
     PARTIE_TERMINEE: {
       passe: 'La partie est terminée.',

@@ -185,7 +185,7 @@ test("la partie lancee par l'hote : tout le monde passe a l'ecran de jeu, avec u
   expect(reponse.statut).toBe(201)
   for (const p of [page, pageTom]) {
     await expect(p).toHaveURL(new RegExp(`/salle/${CODE}/jeu$`), VITE)
-    await expect(p.getByRole('heading', { level: 1, name: 'La partie commence' })).toBeVisible()
+    await expect(p.getByRole('heading', { level: 1, name: 'Dessine des mots' })).toBeVisible()
   }
   await verifierAccessibilite(pageTom)
 

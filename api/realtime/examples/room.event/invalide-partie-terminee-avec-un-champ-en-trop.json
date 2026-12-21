@@ -1,0 +1,13 @@
+{
+  "v": 1,
+  "type": "room.event",
+  "seq": 9,
+  "payload": {
+    "code": "K7M2QX",
+    "nom": "partie.terminee",
+    "donnees": {
+      "partieId": "018f0000-0000-7000-8000-000000000009",
+      "classement": []
+    }
+  }
+}

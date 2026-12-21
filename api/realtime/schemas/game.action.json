@@ -1,0 +1,105 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://soiree-jeux.kantin.eu/schemas/realtime/v1/game.action.json",
+  "title": "game.action",
+  "description": "Une action du joueur dans la partie qu’il suit. Le serveur fait autorité : il accepte (`ack`) ou refuse (`error` : `ACTION_ILLEGALE`, `PAS_DEVINEUR`, `PARTIE_TERMINEE`, `PARTIE_INTROUVABLE`). Les actions du serveur (`temps_ecoule`, départ d’un joueur) ne s’envoient pas. L’`id` est la clé d’idempotence : rejouer le même message ne rejoue pas l’action.",
+  "x-sens": "client vers serveur",
+  "type": "object",
+  "required": [
+    "v",
+    "type",
+    "id",
+    "payload"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "v": {
+      "const": 1
+    },
+    "type": {
+      "const": "game.action"
+    },
+    "id": {
+      "$ref": "commun.json#/$defs/IdIntention"
+    },
+    "payload": {
+      "type": "object",
+      "required": [
+        "partieId",
+        "type",
+        "donnees"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "partieId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "type": {
+          "enum": [
+            "choisir_mot",
+            "deviner",
+            "dessiner"
+          ]
+        },
+        "donnees": {
+          "type": "object"
+        }
+      },
+      "oneOf": [
+        {
+          "properties": {
+            "type": {
+              "const": "choisir_mot"
+            },
+            "donnees": {
+              "type": "object",
+              "required": [
+                "mot"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "mot": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 80
+                }
+              }
+            }
+          }
+        },
+        {
+          "properties": {
+            "type": {
+              "const": "deviner"
+            },
+            "donnees": {
+              "type": "object",
+              "required": [
+                "texte"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "texte": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 60
+                }
+              }
+            }
+          }
+        },
+        {
+          "properties": {
+            "type": {
+              "const": "dessiner"
+            },
+            "donnees": {
+              "$ref": "games/dessine-des-mots/dessin.json#/$defs/ActionDessin"
+            }
+          }
+        }
+      ]
+    }
+  }
+}

@@ -8,7 +8,8 @@ import { estCodeSalleValide } from '../salle/code'
 export function nettoyerCheminRetour(brut: unknown): string {
   const valeur = Array.isArray(brut) ? brut[0] : brut
   if (typeof valeur !== 'string') return '/'
-  const correspondance = /^\/salle\/([^/?#\\]{6})$/.exec(valeur)
+  // L'ecran de jeu d'une salle (`/salle/<code>/jeu`) ramene a la salle : on y entre par la salle, jamais directement dans le jeu.
+  const correspondance = /^\/salle\/([^/?#\\]{6})(?:\/jeu)?$/.exec(valeur)
   const code = correspondance?.[1]?.toUpperCase()
   return code !== undefined && estCodeSalleValide(code) ? `/salle/${code}` : '/'
 }
