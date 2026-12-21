@@ -1,4 +1,6 @@
 import type { JoueurDansSalle, Salle } from '../../api/types'
+import { estCodeSalle, estEntier, estIdMembre, estListeDIds, estObjet, estTexte } from './lecture'
+import { lireMessagePartie, type MessagePartieServeur } from './protocolePartie'
 
 // Le protocole temps reel v1, du cote du front (la source de verite est api/realtime/protocole.md, copie figee de celle du back).
 // Ce module ne fait rien d'autre que nommer les messages, les ecrire (client vers serveur) et lire ceux du serveur : aucune
@@ -25,7 +27,8 @@ export const FERMETURE = {
 
 export interface MessageClient {
   readonly v: 1
-  readonly type: 'hello' | 'room.join' | 'room.leave' | 'ping'
+  readonly type:
+    'hello' | 'room.join' | 'room.leave' | 'ping' | 'game.join' | 'game.leave' | 'game.action'
   readonly id?: string
   readonly payload: Readonly<Record<string, unknown>>
 }
@@ -128,25 +131,12 @@ export type MessageServeur =
   | { readonly type: 'error'; readonly id: string | null; readonly code: CodeErreurTempsReel }
   | { readonly type: 'pong'; readonly id: string }
   | { readonly type: 'server.shutdown'; readonly reconnexionDans: number }
+  /** Les messages de la partie en cours (`game.*`, protocolePartie.ts). */
+  | MessagePartieServeur
   /** Un type que ce client ne connait pas : compatible (protocole, regle 10), il est ignore. */
   | { readonly type: 'inconnu' }
 
 // ------------------------------------------------------------------------------------------------------ validation legere
-
-type Objet = Record<string, unknown>
-const estObjet = (valeur: unknown): valeur is Objet =>
-  typeof valeur === 'object' && valeur !== null && !Array.isArray(valeur)
-const estTexte = (valeur: unknown): valeur is string => typeof valeur === 'string'
-const estEntier = (valeur: unknown): valeur is number =>
-  typeof valeur === 'number' && Number.isSafeInteger(valeur) && valeur >= 0
-/** Identifiant PUBLIC d'un membre : 8 caracteres de l'alphabet des codes (jamais l'uuid d'un joueur, qui n'y entre pas). */
-const estIdMembre = (valeur: unknown): valeur is string =>
-  typeof valeur === 'string' && /^[ABCDEFGHJKMNPQRSTUVWXYZ2-9]{8}$/.test(valeur)
-/** Code de salle : 6 caracteres de l'alphabet des codes. */
-const estCodeSalle = (valeur: unknown): valeur is string =>
-  typeof valeur === 'string' && /^[ABCDEFGHJKMNPQRSTUVWXYZ2-9]{6}$/.test(valeur)
-const estListeDIds = (valeur: unknown): valeur is string[] =>
-  Array.isArray(valeur) && valeur.every(estIdMembre)
 
 function lireMembre(valeur: unknown): JoueurDansSalle | null {
   if (!estObjet(valeur)) return null
@@ -281,7 +271,10 @@ export function lireMessageServeur(trame: unknown): MessageServeur | null {
         return null
       return { type: 'server.shutdown', reconnexionDans: charge.reconnexionDans }
     }
-    default:
-      return { type: 'inconnu' }
+    default: {
+      // Les messages de partie : lus par protocolePartie.ts (`undefined` : ce n'en est pas un, donc un type inconnu).
+      const partie = lireMessagePartie(message.type, message, charge)
+      return partie === undefined ? { type: 'inconnu' } : partie
+    }
   }
 }

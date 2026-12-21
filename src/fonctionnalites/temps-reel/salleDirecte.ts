@@ -2,8 +2,10 @@ import { defineStore } from 'pinia'
 import { computed, ref, shallowRef, watch } from 'vue'
 
 import type { Salle } from '../../api/types'
+import type { Action } from '../dessin'
 import type { RaisonAbandon } from './client'
 import { tempsReel } from './instance'
+import type { EtatPartie } from './suiviPartie'
 import { SuiviSalle, type ConnexionSalle, type EtatSuivi } from './suiviSalle'
 
 /** Une coupure plus courte que cela ne se voit pas (ADR 0004 point 11) : le bandeau n'apparait qu'apres. */
@@ -46,6 +48,8 @@ export const useSalleDirecteStore = defineStore('salleDirecte', () => {
   const perte = computed(() => etat.value?.perte ?? null)
   /** Ce joueur a quitte la salle depuis un autre onglet. */
   const parti = computed(() => etat.value?.parti ?? false)
+  /** La partie suivie sur l'ecran de jeu (la vue du joueur, le dessin, le temps), `null` quand on n'en suit pas. */
+  const partie = computed<EtatPartie | null>(() => etat.value?.partie ?? null)
 
   function ecouterLeReseau(courant: SuiviSalle): () => void {
     const reveiller = () => courant.reveiller()
@@ -91,6 +95,25 @@ export const useSalleDirecteStore = defineStore('salleDirecte', () => {
     suivi?.relancer()
   }
 
+  /** Suit la partie de la salle (apres `suivre`) : `game.join` maintenant et a chaque reprise. Deja suivie : ne fait rien. */
+  function suivrePartie(partieId: string): void {
+    suivi?.suivrePartie(partieId)
+  }
+
+  /** On quitte l'ecran de jeu : `game.leave`, rien de la partie n'est gardee. */
+  function quitterPartie(): void {
+    suivi?.quitterPartie()
+  }
+
+  /** La partie est finie : on ne la suit plus, sa derniere vue (le classement) reste montree. */
+  function figerPartie(): void {
+    suivi?.figerPartie()
+  }
+
+  const choisirMot = (mot: string): boolean => suivi?.choisirMot(mot) ?? false
+  const deviner = (texte: string): boolean => suivi?.deviner(texte) ?? false
+  const dessiner = (action: Action): void => suivi?.dessiner(action)
+
   /** Rend la connexion : on quitte la salle, on change de salle, on n'est plus la. */
   function arreter(): void {
     clearTimeout(minuteurBandeau)
@@ -115,7 +138,14 @@ export const useSalleDirecteStore = defineStore('salleDirecte', () => {
     raisonAbandon,
     perte,
     parti,
+    partie,
     suivre,
+    suivrePartie,
+    quitterPartie,
+    figerPartie,
+    choisirMot,
+    deviner,
+    dessiner,
     integrerLecture,
     relancer,
     arreter,

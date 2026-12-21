@@ -315,8 +315,7 @@ describe('la partie', () => {
     expect(rest(b, tomDe(b), 'POST', PARTIES, JEU).statut).toBe(201)
     await avancer(0)
     await attendreChemin(b, `/salle/${CODE}/jeu`)
-    expect(b.app.page.get('h1').text()).toBe('Dessine des mots')
-    expect(b.app.page.text()).toContain('La partie est en cours.')
+    expect(b.app.page.get('h1').text()).toBe('Tom choisit un mot…')
     // La connexion en direct n'est pas rendue en changeant d'ecran
     expect(b.reseau.sockets).toHaveLength(1)
     expect(useSalleDirecteStore().enDirect).toBe(true)
@@ -363,7 +362,7 @@ describe('la partie', () => {
     banc = { back, serveur, reseau, stub, app, lea }
     await avancer(0)
     await attendreChemin(banc, `/salle/${CODE}/jeu`)
-    expect(app.page.get('h1').text()).toBe('Dessine des mots')
+    expect(app.page.get('h1').text()).toBe('Tom choisit un mot…')
     // Un seul historique : « retour » du navigateur ne ramene pas a une salle qui renverrait au jeu
     expect(app.router.options.history.state.back).not.toBe(`/salle/${CODE}`)
   })
@@ -387,7 +386,7 @@ describe('la partie', () => {
     banc = { ...b, serveur, reseau, app }
     await avancer(0)
     await attendreChemin(banc, `/salle/${CODE}/jeu`)
-    expect(app.page.get('h1').text()).toBe('Dessine des mots')
+    expect(app.page.get('h1').text()).toBe('Choisis un mot à dessiner.')
     // La partie finit pendant qu'on est la : « La partie est finie », sans quitter l'ecran
     b.back.terminerPartie(CODE)
     await avancer(0)
@@ -474,7 +473,7 @@ describe('la partie', () => {
     await bouton(b, 'Rejouer')!.trigger('click')
     await avancer(0)
     expect(b.stub.corps.filter((c) => c !== null).at(-1)).toEqual(JEU)
-    expect(b.app.page.get('h1').text()).toBe('Dessine des mots')
+    expect(b.app.page.get('h1').text()).toBe('Choisis un mot à dessiner.')
     expect(b.back.journal.filter((a) => a === `POST ${PARTIES}`)).toHaveLength(2)
 
     // Elle finit encore : cette fois on retourne a la salle, qui est libre
@@ -516,14 +515,26 @@ describe('la partie', () => {
     expect(bouton(b, 'Retour à la salle')!.classes()).toContain('bg-primaire')
   })
 
-  it('le direct ignore les messages de jeu (game.*) : rien ne bouge, rien ne casse', async () => {
+  it('un message de partie qu’on ne suit pas, ou illisible, est ignore : rien ne bouge, rien ne casse', async () => {
     const b = await dansLaSalle()
     const avant = b.app.page.text()
+    const socket = b.reseau.sockets[0]!.connexion
+    const partieId = '0193f8a0-0000-7000-8000-000000000042'
+    // Un instantane valide d'une partie qu'on ne suit pas...
+    socket.envoyer(
+      JSON.stringify({
+        v: 1,
+        type: 'game.dessin',
+        payload: { partieId, depuis: 0, actions: [{ op: 'annuler' }] },
+      }),
+    )
+    // ... et des messages de partie invalides
     for (const type of ['game.snapshot', 'game.event', 'game.dessin'])
-      b.reseau.sockets[0]!.connexion.envoyer(JSON.stringify({ v: 1, type, seq: 1, payload: {} }))
+      socket.envoyer(JSON.stringify({ v: 1, type, seq: 1, payload: {} }))
     await avancer(0)
     expect(b.app.page.text()).toBe(avant)
     expect(useSalleDirecteStore().enDirect).toBe(true)
+    expect(useSalleDirecteStore().partie).toBeNull()
   })
 })
 

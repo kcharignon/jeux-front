@@ -1,8 +1,10 @@
 import type { Salle } from '../../api/types'
+import type { Action } from '../dessin'
 import { ClientTempsReel, type EtatClient, type RaisonAbandon } from './client'
 import type { FabriqueTempsReel } from './instance'
 import { messageRejoindre, type CodeErreurTempsReel, type MessageServeur } from './protocole'
 import { appliquerEvenement } from './salleEnDirect'
+import { SuiviPartie, type EtatPartie } from './suiviPartie'
 
 // Suivre UNE salle en direct : ouvrir la connexion, `room.join` avec le dernier `seq` connu, rejouer les evenements dans
 // l'ordre, remplacer tout par un instantane quand il en vient un ou quand un `seq` saute, garder les presents.
@@ -29,6 +31,8 @@ export interface EtatSuivi {
   readonly perte: 'SALLE_INTROUVABLE' | 'PAS_DANS_LA_SALLE' | null
   /** Ce joueur a quitte la salle (depuis un autre onglet) : il ne recevra plus rien. */
   readonly parti: boolean
+  /** La partie suivie (sur l'ecran de jeu), `null` sinon. Elle voyage sur la connexion de la salle. */
+  readonly partie: EtatPartie | null
 }
 
 /** Un refus passager du serveur (`ERREUR_INTERNE`, debit) : on redemande la salle apres ce delai. */
@@ -45,6 +49,7 @@ export class SuiviSalle {
   private presentsRecus: readonly string[] | null = null
   private etatClient: EtatClient = 'inactif'
   private minuteurRelance: ReturnType<typeof setTimeout> | undefined
+  private partie: SuiviPartie | null = null
 
   constructor(
     private readonly code: string,
@@ -59,6 +64,7 @@ export class SuiviSalle {
       raisonAbandon: null,
       perte: null,
       parti: false,
+      partie: null,
     }
     this.client = new ClientTempsReel({
       url: fabrique.url,
@@ -67,7 +73,11 @@ export class SuiviSalle {
       ...(fabrique.hasard === undefined ? {} : { hasard: fabrique.hasard }),
       ecouteur: {
         surEtat: (etat, raison) => this.surEtatClient(etat, raison),
-        surConnecte: () => this.joindre(true),
+        surConnecte: () => {
+          this.joindre(true)
+          // La reprise vaut aussi pour la partie : `game.join` apres chaque (re)connexion
+          this.partie?.surConnecte()
+        },
         surMessage: (message) => this.surMessage(message),
       },
     })
@@ -87,6 +97,10 @@ export class SuiviSalle {
 
   arreter(): void {
     clearTimeout(this.minuteurRelance)
+    // La connexion se ferme : la partie n'a plus a dire quoi que ce soit (aucun `game.leave`, la salle part avec).
+    const partie = this.partie
+    this.partie = null
+    partie?.figer()
     this.client.arreter()
   }
 
@@ -110,6 +124,53 @@ export class SuiviSalle {
     if (actuelle === null || salle.seq > actuelle.seq) this.changer({ salle })
   }
 
+  // ---------------------------------------------------------------------------------------------------------- partie
+
+  /** Suit la partie `partieId` (sur l'ecran de jeu). Deja suivie : ne fait rien ; une autre partie remplace la precedente. */
+  suivrePartie(partieId: string): void {
+    if (this.partie?.partieId === partieId) return
+    this.partie?.quitter()
+    const courante = new SuiviPartie(
+      partieId,
+      {
+        envoyer: (message) => this.client.envoyer(message),
+        nouvelId: () => this.client.nouvelId(),
+      },
+      (etat) => {
+        if (this.partie === courante) this.changer({ partie: etat })
+      },
+    )
+    this.partie = courante
+    this.changer({ partie: courante.etat })
+    // La connexion est deja ouverte : le `surConnecte` de l'ecouteur est passe, on joint tout de suite.
+    if (this.etatClient === 'connecte') courante.surConnecte()
+  }
+
+  /** On quitte l'ecran de jeu : `game.leave`, et plus rien de la partie n'est gardee. */
+  quitterPartie(): void {
+    if (this.partie === null) return
+    this.partie.quitter()
+    this.partie = null
+    this.changer({ partie: null })
+  }
+
+  /** La partie est finie et la salle est libre : on ne la suit plus mais sa derniere vue (le classement) reste montree. */
+  figerPartie(): void {
+    this.partie?.figer()
+  }
+
+  choisirMot(mot: string): boolean {
+    return this.partie?.choisirMot(mot) ?? false
+  }
+
+  deviner(texte: string): boolean {
+    return this.partie?.deviner(texte) ?? false
+  }
+
+  dessiner(action: Action): void {
+    this.partie?.dessiner(action)
+  }
+
   // ------------------------------------------------------------------------------------------------------- connexion
 
   private surEtatClient(etat: EtatClient, raison: RaisonAbandon | null): void {
@@ -120,6 +181,7 @@ export class SuiviSalle {
       this.resyncEnCours = false
       this.presentsRecus = null
       clearTimeout(this.minuteurRelance)
+      this.partie?.surDeconnecte()
     }
     this.changer({ raisonAbandon: etat === 'abandonne' ? raison : null })
   }
@@ -165,6 +227,11 @@ export class SuiviSalle {
       case 'error':
         this.surErreur(message)
         return
+      case 'game.snapshot':
+      case 'game.dessin':
+      case 'game.event':
+        this.partie?.surMessage(message)
+        return
       default:
         // `server.shutdown` : la fermeture 1001 qui suit lance la reconnexion (le client s'en charge).
         return
@@ -186,7 +253,10 @@ export class SuiviSalle {
   }
 
   private surAck(message: Extract<MessageServeur, { type: 'ack' }>): void {
-    if (message.id !== this.idJoin) return
+    if (message.id !== this.idJoin) {
+      this.partie?.surMessage(message)
+      return
+    }
     const salle = this.etatCourant.salle
     // Le serveur a rejoue ce qui manquait AVANT l'ack : si nos numeros different encore, mieux vaut tout redemander.
     if (
@@ -205,7 +275,11 @@ export class SuiviSalle {
   }
 
   private surErreur(message: Extract<MessageServeur, { type: 'error' }>): void {
-    if (message.id === null || message.id !== this.idJoin) return
+    if (message.id === null) return
+    if (message.id !== this.idJoin) {
+      this.partie?.surMessage(message)
+      return
+    }
     const code: CodeErreurTempsReel = message.code
     if (code === 'SALLE_INTROUVABLE' || code === 'PAS_DANS_LA_SALLE') {
       this.client.arreter()

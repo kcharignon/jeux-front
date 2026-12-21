@@ -485,6 +485,94 @@ describe('SuiviSalle : un trou dans les numeros', () => {
   })
 })
 
+describe('SuiviSalle : la partie', () => {
+  const trait = (id: number) =>
+    ({ op: 'trait', id, couleur: 1, epaisseur: 0, points: [[1, 1]], fin: true }) as const
+
+  /** Lea (l'hote) et Tom sont dans la salle, Lea a lance la partie et la suit. */
+  async function avecPartie(): Promise<{ partieId: string }> {
+    banc = monter()
+    await laisser()
+    const lancee = rest(banc.back, banc.moi, 'POST', `/api/v1/salles/${CODE}/parties`, {
+      jeu: 'dessine-des-mots',
+    })
+    const partieId = (lancee.corps as { partie: { id: string } }).partie.id
+    banc.suivi.suivrePartie(partieId)
+    await laisser()
+    return { partieId }
+  }
+
+  it('suit la partie sur la connexion de la salle, sans ouvrir une autre connexion', async () => {
+    await avecPartie()
+    expect(banc.suivi.etat.partie?.statut).toBe('suivie')
+    expect(banc.suivi.etat.partie?.vue?.role).toBe('dessinateur')
+    expect(banc.reseau.sockets).toHaveLength(1)
+  })
+
+  it('suivre la meme partie deux fois ne la rejoint pas deux fois ; une autre la remplace', async () => {
+    const { partieId } = await avecPartie()
+    banc.suivi.suivrePartie(partieId)
+    await laisser()
+    expect(banc.serveur.recus.filter((m) => m.type === 'game.join')).toHaveLength(1)
+    banc.suivi.suivrePartie('0193f8a0-0000-7000-8000-000000000099')
+    await laisser()
+    // La premiere est quittee (game.leave), la seconde est inconnue du serveur
+    expect(banc.serveur.recus.filter((m) => m.type === 'game.leave')).toHaveLength(1)
+    expect(banc.suivi.etat.partie?.statut).toBe('perdue')
+  })
+
+  it('sans partie suivie, choisir, deviner et dessiner ne partent pas', async () => {
+    banc = monter()
+    await laisser()
+    expect(banc.suivi.choisirMot('jet-ski')).toBe(false)
+    expect(banc.suivi.deviner('bateau')).toBe(false)
+    banc.suivi.dessiner(trait(1))
+    await laisser()
+    expect(banc.serveur.recus.filter((m) => m.type === 'game.action')).toHaveLength(0)
+  })
+
+  it('quitter la partie envoie game.leave et vide l’etat ; un message de partie tardif est ignore', async () => {
+    const { partieId } = await avecPartie()
+    banc.suivi.quitterPartie()
+    await laisser()
+    expect(banc.suivi.etat.partie).toBeNull()
+    expect(banc.serveur.recus.filter((m) => m.type === 'game.leave')).toHaveLength(1)
+    injecter(banc, {
+      v: 1,
+      type: 'game.dessin',
+      payload: { partieId, depuis: 0, actions: [{ op: 'annuler' }] },
+    })
+    expect(banc.suivi.etat.partie).toBeNull()
+    // Quitter deux fois est sans effet
+    banc.suivi.quitterPartie()
+    await laisser()
+    expect(banc.serveur.recus.filter((m) => m.type === 'game.leave')).toHaveLength(1)
+  })
+
+  it('figer la partie garde sa derniere vue ; arreter la salle ne dit rien de plus', async () => {
+    await avecPartie()
+    banc.suivi.figerPartie()
+    expect(banc.suivi.etat.partie?.statut).toBe('figee')
+    expect(banc.suivi.etat.partie?.vue).not.toBeNull()
+    banc.suivi.arreter()
+    await laisser()
+    expect(banc.serveur.recus.filter((m) => m.type === 'game.leave')).toHaveLength(0)
+  })
+
+  it('la coupure de la ligne met la partie en « coupee » et la reprise la rejoint toute seule', async () => {
+    await avecPartie()
+    banc.reseau.injoignable = true
+    banc.serveur.couperToutes()
+    await laisser()
+    expect(banc.suivi.etat.partie?.statut).toBe('coupee')
+    expect(banc.suivi.etat.partie?.vue).not.toBeNull()
+    banc.reseau.injoignable = false
+    await avancer(10_000)
+    expect(banc.suivi.etat.partie?.statut).toBe('suivie')
+    expect(banc.serveur.recus.filter((m) => m.type === 'game.join')).toHaveLength(2)
+  })
+})
+
 describe('SuiviSalle : les refus du serveur', () => {
   it('une salle qui n’existe plus (SALLE_INTROUVABLE) : perte, on rend la connexion et on ne boucle pas', async () => {
     banc = monter()

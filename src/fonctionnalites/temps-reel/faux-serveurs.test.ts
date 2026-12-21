@@ -1,5 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
+import { trait } from '../../../tests/dessin'
+
 import { FauxBack } from '../../../tests/faux-back'
 import { FauxTempsReel } from '../../../tests/faux-temps-reel'
 import { FauxReseau } from '../../../tests/faux-websocket'
@@ -244,6 +246,117 @@ describe('le faux serveur temps reel suit le protocole', () => {
     }
     dehors.arreter()
     inconnue.arreter()
+    serveur.arreter()
+  })
+})
+
+describe('le faux moteur de « Dessine des mots » suit le protocole', () => {
+  it('chaque message de partie qu’il envoie, et que le client lui envoie, est valide pour son schema (toutes les phases, tous les roles)', async () => {
+    vi.useFakeTimers()
+    const back = new FauxBack()
+    const tom = back.ajouterJoueur('Tom')
+    const lea = back.ajouterJoueur('Léa')
+    back.ajouterSalle(CODE, [])
+    appel(back, tom, 'POST', `/api/v1/salles/${CODE}/rejoindre`)
+    appel(back, lea, 'POST', `/api/v1/salles/${CODE}/rejoindre`)
+    const serveur = new FauxTempsReel(back)
+    const reseau = new FauxReseau(serveur)
+    const suivi = new SuiviSalle(
+      CODE,
+      null,
+      {
+        url: 'ws://test/ws',
+        creerSocket: reseau.creerSocket,
+        demanderTicket: async () =>
+          (appel(back, lea, 'POST', '/api/v1/realtime/tickets').corps as { ticket: string }).ticket,
+        hasard: () => 0.5,
+      },
+      () => undefined,
+    )
+    suivi.demarrer()
+    await vi.advanceTimersByTimeAsync(0)
+    const lancee = appel(back, tom, 'POST', `/api/v1/salles/${CODE}/parties`, {
+      jeu: 'dessine-des-mots',
+    })
+    const id = (lancee.corps as { partie: { id: string } }).partie.id
+    suivi.suivrePartie(id)
+    await vi.advanceTimersByTimeAsync(0)
+
+    // Un tour entier : choix, dessin, tentatives, revelation ; puis le tour de Lea ; puis la fin
+    expect(serveur.jouer(tom, id, 'choisir_mot', { mot: 'jet-ski' })).toBeNull()
+    expect(serveur.jouer(tom, id, 'dessiner', trait([[10, 10]], { id: 1 }))).toBeNull()
+    expect(serveur.jouer(tom, id, 'deviner', { texte: 'x' })).toBe('PAS_DEVINEUR')
+    expect(suivi.deviner('bateau')).toBe(true)
+    expect(suivi.deviner('JET ski')).toBe(true)
+    await vi.advanceTimersByTimeAsync(0)
+    expect(suivi.deviner('encore')).toBe(true)
+    await vi.advanceTimersByTimeAsync(0)
+    serveur.avancerPartie(id)
+    serveur.avancerPartie(id)
+    suivi.choisirMot('guitare')
+    await vi.advanceTimersByTimeAsync(0)
+    suivi.dessiner(trait([[1, 1]], { id: 1 }))
+    await vi.advanceTimersByTimeAsync(500)
+    // La ligne se coupe puis revient : la reprise rend le dessin deja fait (game.dessin)
+    serveur.couperToutes()
+    await vi.advanceTimersByTimeAsync(3000)
+    // Un retardataire est spectateur
+    const eva = back.ajouterMembre(CODE, 'Eva')
+    expect(serveur.jouer(eva, id, 'deviner', { texte: 'x' })).toBe('PAS_DEVINEUR')
+    for (let i = 0; i < 3; i++) serveur.avancerPartie(id)
+    expect(serveur.jouer(tom, id, 'deviner', { texte: 'x' })).toBe('PARTIE_TERMINEE')
+    serveur.terminerPartie(id)
+    // Apres la fin : une action est refusee
+    expect(serveur.jouer(tom, id, 'deviner', { texte: 'x' })).toBe('PARTIE_INTROUVABLE')
+    await vi.advanceTimersByTimeAsync(0)
+
+    const types = new Set(serveur.envoyes.map((m) => m.type))
+    for (const attendu of ['game.snapshot', 'game.dessin', 'game.event', 'ack'])
+      expect([...types]).toContain(attendu)
+    const phases = new Set(
+      serveur.envoyes
+        .filter((m) => m.type === 'game.snapshot')
+        .map((m) => (m.payload as { vue: { phase: string } }).vue.phase),
+    )
+    expect([...phases].sort()).toEqual(['choix', 'dessin', 'fin', 'revelation'])
+    const noms = new Set(
+      serveur.envoyes
+        .filter((m) => m.type === 'game.event')
+        .map((m) => (m.payload as { nom: string }).nom),
+    )
+    expect([...noms].sort()).toEqual(['dessin.action', 'joueur.a_trouve', 'tentative.resultat'])
+    for (const message of [...serveur.envoyes, ...serveur.recus.map((m) => m.message)]) {
+      const valider = schemaTempsReel(message.type)
+      expect(valider(message) ? null : `${message.type} : ${raisons(valider)}`).toBeNull()
+    }
+    suivi.arreter()
+    serveur.arreter()
+  })
+
+  it('refuse comme le protocole : partie inconnue, pas membre, message mal forme', async () => {
+    vi.useFakeTimers()
+    const back = new FauxBack()
+    const tom = back.ajouterJoueur('Tom')
+    const lea = back.ajouterJoueur('Léa')
+    const intrus = back.ajouterJoueur('Eva')
+    back.ajouterSalle(CODE, [])
+    appel(back, tom, 'POST', `/api/v1/salles/${CODE}/rejoindre`)
+    appel(back, lea, 'POST', `/api/v1/salles/${CODE}/rejoindre`)
+    const id = (
+      appel(back, tom, 'POST', `/api/v1/salles/${CODE}/parties`, { jeu: 'dessine-des-mots' })
+        .corps as { partie: { id: string } }
+    ).partie.id
+    const serveur = new FauxTempsReel(back)
+    expect(serveur.jouer(intrus, id, 'deviner', { texte: 'x' })).toBe('PARTIE_INTROUVABLE')
+    expect(
+      serveur.jouer(tom, '0193f8a0-0000-7000-8000-00000000ffff', 'deviner', { texte: 'x' }),
+    ).toBe('PARTIE_INTROUVABLE')
+    expect(serveur.jouer(tom, 'pas-un-uuid', 'deviner', { texte: 'x' })).toBe('REQUETE_INVALIDE')
+    expect(serveur.jouer(tom, id, 'tricher', {})).toBe('REQUETE_INVALIDE')
+    expect(serveur.jouer(lea, id, 'deviner', { texte: '' })).toBe('REQUETE_INVALIDE')
+    expect(serveur.jouer(tom, id, 'choisir_mot', { mot: 'inconnu' })).toBe('ACTION_ILLEGALE')
+    expect(serveur.jouer(lea, id, 'choisir_mot', { mot: 'jet-ski' })).toBe('ACTION_ILLEGALE')
+    expect(serveur.jouer(lea, id, 'deviner', { texte: 'jet-ski' })).toBe('ACTION_ILLEGALE')
     serveur.arreter()
   })
 })
