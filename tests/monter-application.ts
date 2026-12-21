@@ -27,6 +27,20 @@ export interface ApplicationMontee {
 }
 
 /**
+ * Les ecrans que le routeur charge a la demande (`() => import(…)`) ET ou l'application peut arriver d'elle-meme, sans qu'un test
+ * attende la navigation : la fin de session mene a `/pseudo`, une adresse inconnue a l'ecran « introuvable ».
+ *
+ * Un `import()` dynamique lit et transforme le fichier pour de vrai (entrees-sorties reelles) : les minuteries factices d'un test ne
+ * l'avancent pas, et un `flushPromises` ne lui laisse qu'un tour de boucle. Sans ce prechargement, un test qui arrive sur ces
+ * ecrans « tout seul » (ticket refuse → fin de session → `/pseudo`) reussissait ou echouait selon la charge de la machine
+ * (« route attendue pseudo, recue salle », environ une fois sur cent). Charges ici une fois, ils sont servis du cache.
+ */
+const ecransACharger = [
+  import('../src/vues/PseudoView.vue'),
+  import('../src/vues/NonTrouveView.vue'),
+]
+
+/**
  * Monte l'application ENTIERE (routeur, stores, cache, session, garde) sur un faux back, a une adresse donnee :
  * c'est le « composant d'abord » de l'ADR 0007. Un appel d'API non prevu fait echouer le test.
  */
@@ -36,6 +50,7 @@ export async function monterApplication(
   /** Le temps reel (un faux WebSocket) ; sans lui, la salle n'est lue que par la lecture reguliere. */
   tempsReel: FabriqueTempsReel | null = null,
 ): Promise<ApplicationMontee> {
+  await Promise.all(ecransACharger)
   definirClientApi(stub.client)
   definirTempsReel(tempsReel)
   const pinia = createPinia()
