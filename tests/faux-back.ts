@@ -29,6 +29,7 @@ export type EvenementFaux =
   | { nom: 'membre.parti'; donnees: { membreId: string; nouvelHoteId: string | null } }
   | { nom: 'membre.renomme'; donnees: { membreId: string; pseudo: string } }
   | { nom: 'partie.lancee'; donnees: { jeu: string; partieId: string } }
+  | { nom: 'partie.terminee'; donnees: { partieId: string } }
 
 export interface EvenementJournal {
   readonly seq: number
@@ -148,6 +149,15 @@ export class FauxBack {
     }
     this.salles.set(code, salle)
     for (const pseudo of pseudos) this.faireArriver(salle, this.ajouterJoueur(pseudo), pseudo)
+  }
+
+  /** La partie de la salle finit (le moteur de jeu du vrai back en decide) : la salle est libre, le journal le dit. */
+  terminerPartie(code: string): void {
+    const salle = this.salles.get(code)
+    if (!salle?.partie) return
+    const { id } = salle.partie
+    salle.partie = null
+    this.journaliser(salle, { nom: 'partie.terminee', donnees: { partieId: id } })
   }
 
   /** Un membre entre dans la salle : il prend sa place a la fin, et le journal le dit. */

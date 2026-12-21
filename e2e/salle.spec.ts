@@ -53,9 +53,11 @@ test("lien d'invitation d'un nouveau venu : le pseudo, puis la salle (deux geste
   await expect(liste).toContainText('Tom')
   await expect(liste).toContainText('Zoé')
   await expect(liste).toContainText('Léa')
+  // Puis le catalogue des jeux, lu une fois pour la salle (JF-016)
   expect(requetes.map((r) => `${r.methode} ${r.chemin}`)).toEqual([
     'POST /api/v1/joueurs',
     `POST /api/v1/salles/${CODE}/rejoindre`,
+    'GET /api/v1/jeux',
   ])
 
   // Rafraichir : meme salle, meme pseudo, aucun ecran de pseudo, un seul appel `moi`.
@@ -64,7 +66,10 @@ test("lien d'invitation d'un nouveau venu : le pseudo, puis la salle (deux geste
   await expect(page.getByText('3 joueurs sur 8')).toBeVisible()
   await expect(liste).toContainText('Léa')
   await expect(page).toHaveURL(new RegExp(`/salle/${CODE}$`))
-  expect(requetes.map((r) => `${r.methode} ${r.chemin}`)).toEqual(['GET /api/v1/moi'])
+  expect(requetes.map((r) => `${r.methode} ${r.chemin}`)).toEqual([
+    'GET /api/v1/moi',
+    'GET /api/v1/jeux',
+  ])
 })
 
 test("lien d'un joueur reconnu : un geste, aucun champ", async ({ page, context }) => {
@@ -170,12 +175,13 @@ test('copier le code : le presse-papiers du navigateur recoit le code de la sall
   const zone = await copier.boundingBox()
   expect(zone?.width).toBeGreaterThanOrEqual(44)
   expect(zone?.height).toBeGreaterThanOrEqual(44)
-  // Tout tient sans defiler a 360 × 640, et rien ne depasse a droite.
+  // A 360 × 640 le code, son bouton et le bouton principal (« Inviter ») se voient sans defiler, et rien ne depasse a droite.
+  // (Depuis JF-016 la salle porte aussi les jeux : le reste de la page defile.)
   await verifierSansDebordement(page)
-  const defilement = await page.evaluate(
-    () => document.documentElement.scrollHeight - document.documentElement.clientHeight,
-  )
-  expect(defilement).toBeLessThanOrEqual(0)
+  await expect(copier).toBeInViewport({ ratio: 1 })
+  await expect(page.getByRole('button', { name: 'Inviter', exact: true })).toBeInViewport({
+    ratio: 1,
+  })
   await verifierAccessibilite(page)
 
   // Toucher : le code (et seulement lui) est dans le presse-papiers, la phrase est annoncee.

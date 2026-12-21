@@ -424,3 +424,75 @@ test('salle en direct : trop d’onglets, a 360 px', async ({ page, context }) =
   await expect(page.getByText('Tu as trop d’onglets ouverts.')).toBeVisible()
   await page.screenshot({ path: 'captures/salle-trop-donglets-360x640.png' })
 })
+
+// Lancer une partie (JF-016) : la salle de l'hote (seul, puis avec un ami), celle d'un invite, la partie en cours et sa fin.
+for (const taille of [TAILLES[0], TAILLES[2]]) {
+  for (const theme of THEMES) {
+    test(`lancer une partie ${taille.nom} ${theme}`, async ({
+      page,
+      context,
+      browser,
+      baseURL,
+    }) => {
+      const back = new FauxBack()
+      back.ajouterSalle('K7M2QX', [])
+      const lea = back.ajouterMembre('K7M2QX', 'Léa')
+      await context.addInitScript(
+        ([uuid]) => {
+          localStorage.setItem('sj.joueur', uuid ?? '')
+          localStorage.setItem('sj.pseudo', 'Léa')
+        },
+        [lea],
+      )
+      const { tempsReel } = await brancherFauxBack(context, back)
+      await page.setViewportSize({ width: taille.largeur, height: taille.hauteur })
+      await page.emulateMedia({ colorScheme: theme === 'clair' ? 'light' : 'dark' })
+      const photo = (nom: string) =>
+        page.screenshot({ path: `captures/${nom}-${taille.nom}-${theme}.png` })
+
+      // L'hote, seul : « Lancer » est grise, la raison est dite, « Inviter » est le bouton principal
+      await page.goto('/salle/K7M2QX')
+      await expect(page.getByText('Il faut au moins 2 joueurs.')).toBeVisible()
+      await photo('lancer-seul')
+
+      // Un ami arrive : « Lancer » devient le bouton principal
+      const contexteTom = await browser.newContext({
+        ...(baseURL === undefined ? {} : { baseURL }),
+        locale: 'fr-FR',
+        viewport: { width: 360, height: 640 },
+        colorScheme: theme === 'clair' ? 'light' : 'dark',
+      })
+      const tom = back.ajouterMembre('K7M2QX', 'Tom')
+      await contexteTom.addInitScript(
+        ([uuid]) => {
+          localStorage.setItem('sj.joueur', uuid ?? '')
+          localStorage.setItem('sj.pseudo', 'Tom')
+        },
+        [tom],
+      )
+      await brancherFauxBack(contexteTom, back, tempsReel)
+      const pageTom = await contexteTom.newPage()
+      await pageTom.goto('/salle/K7M2QX')
+      await expect(page.getByRole('button', { name: 'Lancer Dessine des mots' })).toBeEnabled()
+      await photo('lancer-pret')
+      await pageTom.screenshot({ path: `captures/lancer-invite-${taille.nom}-${theme}.png` })
+
+      // La partie est lancee : l'ecran de jeu (provisoire), puis la salle avec « Retour dans la partie »
+      await page.getByRole('button', { name: 'Lancer Dessine des mots' }).click()
+      await expect(page.getByText('La partie est en cours.')).toBeVisible()
+      await photo('lancer-en-cours')
+      await page.getByRole('button', { name: 'Retour à la salle' }).click()
+      await expect(page.getByRole('button', { name: 'Retour dans la partie' })).toBeVisible()
+      await photo('lancer-salle-en-cours')
+
+      // Elle finit : « Rejouer » pour l'hote, l'attente pour l'invite
+      await page.getByRole('button', { name: 'Retour dans la partie' }).click()
+      back.terminerPartie('K7M2QX')
+      await expect(page.getByRole('button', { name: 'Rejouer' })).toBeVisible()
+      await photo('lancer-fin-hote')
+      await expect(pageTom.getByText('L’hôte peut relancer une partie.')).toBeVisible()
+      await pageTom.screenshot({ path: `captures/lancer-fin-invite-${taille.nom}-${theme}.png` })
+      await contexteTom.close()
+    })
+  }
+}

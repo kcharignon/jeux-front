@@ -6,10 +6,14 @@ import { onBeforeRouteLeave, useRoute, useRouter } from 'vue-router'
 import { ErreurApi } from '../api/erreurs'
 import type { Salle } from '../api/types'
 import ChoixSalle from '../composants/ChoixSalle.vue'
+import EcranJeu from '../composants/EcranJeu.vue'
 import EcranSalle from '../composants/EcranSalle.vue'
 import ErreurSalle from '../composants/ErreurSalle.vue'
 import CodeSalle from '../composants/CodeSalle.vue'
 import PseudoFormulaire from '../composants/PseudoFormulaire.vue'
+import { nomDuJeu, suisHote } from '../fonctionnalites/jeu/lancement'
+import { useJeuxRequete, useLancerPartieMutation } from '../fonctionnalites/jeu/requetes'
+import { useEcranDeJeu } from '../fonctionnalites/jeu/useEcranDeJeu'
 import { annoncesDeDifference } from '../fonctionnalites/salle/annonces'
 import { messageDeSalle } from '../fonctionnalites/salle/message'
 import {
@@ -75,22 +79,48 @@ watch(salle, (apres, avant) => {
   const nouvelles = annoncesDeDifference(avant?.joueurs ?? null, apres.joueurs)
   if (nouvelles.length > 0) annonces.value = nouvelles
 })
-// Une partie lancee pendant qu'on est dans la salle : tout le monde passe a l'ecran de jeu (pas a l'arrivee sur une partie deja la).
-watch(
-  () => (salle.value === null ? undefined : (salle.value.partie?.id ?? null)),
-  (apres, avant) => {
-    if (avant === null && typeof apres === 'string' && !quitte.value)
-      void router.push({ name: 'jeu', params: { code: code.value } })
-  },
-)
-// La salle est suivie tant qu'on est dans la salle ou dans son jeu ; ailleurs, la connexion est rendue.
-onBeforeRouteLeave((vers) => {
-  if (vers.name !== 'jeu') direct.arreter()
+// La salle et son ecran de jeu (`/salle/<code>/jeu`) sont UNE page : la connexion en direct reste la meme de l'un a l'autre.
+const surEcranDeJeu = computed(() => route.params.ecran === 'jeu')
+function aller(ecran: 'salle' | 'jeu', maniere: 'push' | 'replace') {
+  void router[maniere]({
+    name: 'salle',
+    params: ecran === 'jeu' ? { code: code.value, ecran: 'jeu' } : { code: code.value },
+  })
+}
+// Qui voit quoi autour d'une partie : arrivee tardive, rechargement, partie lancee ou finie sous les yeux (useEcranDeJeu).
+const { ecran, jeuTermine } = useEcranDeJeu({
+  salle,
+  pret: computed(() => etat.value.nom === 'salle' && !quitte.value),
+  surEcranDeJeu,
+  aller,
+})
+// Le catalogue des jeux et le lancement d'une partie (reserve a l'hote : le back reste juge).
+const jeuxRequete = useJeuxRequete(() => etat.value.nom === 'salle' && !quitte.value)
+const lancement = useLancerPartieMutation()
+const erreurLancement = ref<unknown>(null)
+const jeuAffiche = computed(() => salle.value?.partie?.jeu ?? jeuTermine.value ?? '')
+async function lancer(jeu: string) {
+  erreurLancement.value = null
+  try {
+    await lancement.mutateAsync({ code: code.value, jeu })
+  } catch (erreur) {
+    erreurLancement.value = erreur
+  }
+}
+function changerEcran(cible: 'salle' | 'jeu') {
+  erreurLancement.value = null
+  aller(cible, 'push')
+}
+
+// La salle est suivie tant qu'on est sur sa page ; ailleurs, la connexion est rendue.
+onBeforeRouteLeave(() => {
+  direct.arreter()
 })
 
 // Une adresse en minuscules est ramenee en majuscules (`/salle/k7m2qx` -> `/salle/K7M2QX`).
 function normaliserAdresse() {
-  if (route.params.code !== code.value) void router.replace({ path: `/salle/${code.value}` })
+  if (route.params.code !== code.value)
+    void router.replace({ path: `/salle/${code.value}${surEcranDeJeu.value ? '/jeu' : ''}` })
 }
 
 watch(code, () => {
@@ -193,6 +223,19 @@ function resterDansMaSalle(salleActuelle: string) {
 <template>
   <template v-if="quitte" />
 
+  <EcranJeu
+    v-else-if="etat.nom === 'salle' && salle && ecran !== 'salle'"
+    :nom="nomDuJeu(jeuxRequete.data.value, jeuAffiche)"
+    :jeu="jeuxRequete.data.value?.find((jeu) => jeu.id === jeuAffiche)"
+    :fin="ecran === 'fin'"
+    :hote="suisHote(salle)"
+    :nombre-de-joueurs="salle.joueurs.length"
+    :erreur="erreurLancement"
+    :occupe="lancement.isPending.value"
+    @rejouer="jeuTermine !== null && lancer(jeuTermine)"
+    @retour="changerEcran('salle')"
+  />
+
   <EcranSalle
     v-else-if="etat.nom === 'salle' && salle"
     :salle="salle"
@@ -204,6 +247,13 @@ function resterDansMaSalle(salleActuelle: string) {
     :raison-abandon="direct.raisonAbandon"
     :erreur-quitter="erreurQuitter"
     :quitter-en-cours="quitterMutation.isPending.value"
+    :jeux="jeuxRequete.data.value"
+    :erreur-jeux="jeuxRequete.error.value"
+    :erreur-lancement="erreurLancement"
+    :lancement-en-cours="lancement.isPending.value"
+    @lancer="lancer"
+    @entrer="changerEcran('jeu')"
+    @recharger-jeux="jeuxRequete.refetch()"
     @quitter="quitter"
     @relancer="direct.relancer()"
     @recharger="rechargerLaPage()"

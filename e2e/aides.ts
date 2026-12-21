@@ -5,6 +5,14 @@ import { expect, type Page } from '@playwright/test'
 export async function verifierAccessibilite(page: Page): Promise<void> {
   for (const theme of ['light', 'dark'] as const) {
     await page.emulateMedia({ colorScheme: theme, reducedMotion: 'reduce' })
+    // « Mouvement reduit » ramene les transitions a 0,01 ms mais elles ont quand meme besoin d'une image pour finir : sans cette
+    // attente, axe peut lire un texte encore a la couleur de l'autre theme (faux contraste de 1,1 sur un fond qui a deja change).
+    await page.evaluate(
+      () =>
+        new Promise<void>((fini) =>
+          requestAnimationFrame(() => requestAnimationFrame(() => fini())),
+        ),
+    )
     const resultat = await new AxeBuilder({ page })
       .withTags(['wcag2a', 'wcag2aa', 'wcag21aa'])
       .analyze()

@@ -290,31 +290,54 @@ describe('une coupure', () => {
 })
 
 describe('la partie', () => {
+  const PARTIES = `/api/v1/salles/${CODE}/parties`
+  const JEU = { jeu: 'dessine-des-mots' }
+  const bouton = (b: Banc, texte: string) =>
+    b.app.page.findAll('button').find((x) => x.text() === texte)
+
+  /** Lea est l'hote (premiere arrivee), avec Tom : une partie peut se lancer. */
+  async function hoteAvecTom(): Promise<Banc> {
+    const b = await dansLaSalle([])
+    arrive(b, 'Tom')
+    await avancer(0)
+    return b
+  }
+  const tomDe = (b: Banc) => b.back.salles.get(CODE)!.membres.find((m) => m.pseudo === 'Tom')!.id
+
+  async function attendreChemin(b: Banc, attendu: string) {
+    // L'ecran de jeu se charge a la demande de la page : un vrai delai, pas une microtache
+    await vi.waitFor(() => expect(chemin(b)).toBe(attendu))
+  }
+
   it('quand l’hote lance une partie, tout le monde passe a l’ecran de jeu, avec un retour a la salle', async () => {
     const b = await dansLaSalle()
     // Lea n'est pas l'hote (Tom est arrive avant) : c'est lui qui lance
-    const tom = b.back.salles.get(CODE)!.membres.find((m) => m.pseudo === 'Tom')!
-    const reponse = rest(b, tom.id, 'POST', `/api/v1/salles/${CODE}/parties`, {
-      jeu: 'dessine-des-mots',
-    })
-    expect(reponse.statut).toBe(201)
+    expect(rest(b, tomDe(b), 'POST', PARTIES, JEU).statut).toBe(201)
     await avancer(0)
-    // L'ecran de jeu se charge a la demande (import dynamique : un vrai delai, pas une microtache)
-    await vi.waitFor(() => expect(chemin(b)).toBe(`/salle/${CODE}/jeu`))
-    await vi.waitFor(() => expect(b.app.page.text()).toContain('La partie commence'))
+    await attendreChemin(b, `/salle/${CODE}/jeu`)
+    expect(b.app.page.get('h1').text()).toBe('Dessine des mots')
+    expect(b.app.page.text()).toContain('La partie est en cours.')
     // La connexion en direct n'est pas rendue en changeant d'ecran
     expect(b.reseau.sockets).toHaveLength(1)
     expect(useSalleDirecteStore().enDirect).toBe(true)
 
-    const retour = b.app.page.findAll('button').find((x) => x.text() === 'Retour à la salle')!
-    await retour.trigger('click')
-    await vi.waitFor(() => expect(chemin(b)).toBe(`/salle/${CODE}`))
-    // On revient dans la salle sans etre renvoye au jeu
+    await bouton(b, 'Retour à la salle')!.trigger('click')
+    await attendreChemin(b, `/salle/${CODE}`)
+    // On revient dans la salle sans etre renvoye au jeu : « Retour dans la partie » est un choix
     await avancer(1000)
     expect(chemin(b)).toBe(`/salle/${CODE}`)
+    expect(b.app.page.text()).toContain('Une partie de Dessine des mots est en cours.')
+    expect(bouton(b, 'Lancer Dessine des mots')).toBeUndefined()
+    await bouton(b, 'Retour dans la partie')!.trigger('click')
+    await attendreChemin(b, `/salle/${CODE}/jeu`)
+    expect(b.reseau.sockets).toHaveLength(1)
+    // Aller-retours salle / jeu : un seul ticket, un seul catalogue lu, aucune relecture de la salle
+    expect(b.stub.appels.filter((a) => a === 'GET /api/v1/jeux')).toHaveLength(1)
+    expect(b.stub.appels.filter((a) => a === 'POST /api/v1/realtime/tickets')).toHaveLength(1)
+    expect(lectures(b)).toHaveLength(0)
   })
 
-  it('arriver dans une salle ou une partie est deja la ne renvoie pas au jeu tout seul', async () => {
+  it('arriver dans une salle ou une partie est deja la (lien, retard) amene a l’ecran de jeu', async () => {
     minuteries()
     const back = new FauxBack()
     const lea = back.ajouterJoueur('Léa')
@@ -327,12 +350,7 @@ describe('la partie', () => {
       authorization: `Bearer ${lea}`,
       corps: null,
     })
-    back.traiter({
-      methode: 'POST',
-      chemin: `/api/v1/salles/${CODE}/parties`,
-      authorization: `Bearer ${tom}`,
-      corps: { jeu: 'dessine-des-mots' },
-    })
+    back.traiter({ methode: 'POST', chemin: PARTIES, authorization: `Bearer ${tom}`, corps: JEU })
     const serveur = new FauxTempsReel(back)
     const reseau = new FauxReseau(serveur)
     const stub = creerStubFauxBack(back)
@@ -344,8 +362,168 @@ describe('la partie', () => {
     })
     banc = { back, serveur, reseau, stub, app, lea }
     await avancer(0)
-    expect(chemin(banc)).toBe(`/salle/${CODE}`)
-    expect(app.page.get('ul').text()).toContain('Tom')
+    await attendreChemin(banc, `/salle/${CODE}/jeu`)
+    expect(app.page.get('h1').text()).toBe('Dessine des mots')
+    // Un seul historique : « retour » du navigateur ne ramene pas a une salle qui renverrait au jeu
+    expect(app.router.options.history.state.back).not.toBe(`/salle/${CODE}`)
+  })
+
+  it('recharger la page en pleine partie ramene a l’ecran de jeu ; sur un jeu fini, a la salle', async () => {
+    const b = await hoteAvecTom()
+    rest(b, b.lea, 'POST', PARTIES, JEU)
+    await avancer(0)
+    await attendreChemin(b, `/salle/${CODE}/jeu`)
+    b.app.demonter()
+    banc = null
+    // Page rechargee sur l'adresse du jeu : meme ecran, rien d'autre
+    const serveur = new FauxTempsReel(b.back)
+    const reseau = new FauxReseau(serveur)
+    const app = await monterApplication(creerStubFauxBack(b.back), `/salle/${CODE}/jeu`, {
+      ...fabriqueNavigateur(),
+      url: 'ws://test/ws',
+      creerSocket: reseau.creerSocket,
+      hasard: () => 0.5,
+    })
+    banc = { ...b, serveur, reseau, app }
+    await avancer(0)
+    await attendreChemin(banc, `/salle/${CODE}/jeu`)
+    expect(app.page.get('h1').text()).toBe('Dessine des mots')
+    // La partie finit pendant qu'on est la : « La partie est finie », sans quitter l'ecran
+    b.back.terminerPartie(CODE)
+    await avancer(0)
+    expect(app.page.get('h1').text()).toBe('La partie est finie.')
+    // Page rechargee sur le jeu fini : la partie n'existe plus, retour a la salle
+    app.demonter()
+    banc = null
+    const serveur2 = new FauxTempsReel(b.back)
+    const reseau2 = new FauxReseau(serveur2)
+    const app2 = await monterApplication(creerStubFauxBack(b.back), `/salle/${CODE}/jeu`, {
+      ...fabriqueNavigateur(),
+      url: 'ws://test/ws',
+      creerSocket: reseau2.creerSocket,
+      hasard: () => 0.5,
+    })
+    banc = { ...b, serveur: serveur2, reseau: reseau2, app: app2 }
+    await avancer(0)
+    await attendreChemin(banc, `/salle/${CODE}`)
+  })
+
+  it('l’hote voit « Lancer Dessine des mots » : actif a deux joueurs, il lance, tout le monde passe au jeu', async () => {
+    const b = await hoteAvecTom()
+    const lancer = bouton(b, 'Lancer Dessine des mots')!
+    expect(lancer.attributes('disabled')).toBeUndefined()
+    expect(b.app.page.text()).toContain('De 2 à 8 joueurs')
+    // Un seul bouton principal : « Inviter » devient secondaire quand on peut lancer
+    expect(lancer.classes()).toContain('bg-primaire')
+    expect(bouton(b, 'Inviter')!.classes()).not.toContain('bg-primaire')
+    await lancer.trigger('click')
+    await avancer(0)
+    expect(b.back.salles.get(CODE)!.partie).not.toBeNull()
+    expect(b.back.journal.filter((a) => a === `POST ${PARTIES}`)).toHaveLength(1)
+    await attendreChemin(b, `/salle/${CODE}/jeu`)
+  })
+
+  it('seul dans la salle, l’hote ne peut pas lancer et on lui dit pourquoi', async () => {
+    const b = await dansLaSalle([])
+    const lancer = bouton(b, 'Lancer Dessine des mots')!
+    expect(lancer.attributes('disabled')).toBeDefined()
+    expect(b.app.page.text()).toContain('Il faut au moins 2 joueurs.')
+    expect(lancer.attributes('aria-describedby')).toBe('explication-dessine-des-mots')
+    // « Inviter » est alors l'action principale
+    expect(bouton(b, 'Inviter')!.classes()).toContain('bg-primaire')
+    // Un autre arrive : le bouton s'allume sans rien recharger
+    arrive(b, 'Tom')
+    await avancer(0)
+    expect(bouton(b, 'Lancer Dessine des mots')!.attributes('disabled')).toBeUndefined()
+    expect(b.app.page.text()).not.toContain('Il faut au moins 2 joueurs.')
+  })
+
+  it('un joueur qui n’est pas l’hote voit « L’hôte va lancer la partie » et aucun bouton de lancement', async () => {
+    const b = await dansLaSalle()
+    expect(b.app.page.text()).toContain('Dessine des mots')
+    expect(b.app.page.text()).toContain('L’hôte va lancer la partie.')
+    expect(bouton(b, 'Lancer Dessine des mots')).toBeUndefined()
+  })
+
+  it('un lancement refuse par le back dit pourquoi, avec « Réessayer », et la salle ne bouge pas', async () => {
+    const b = await hoteAvecTom()
+    b.back.reponsesUneFois.push({
+      cle: `POST ${PARTIES}`,
+      reponse: { statut: 403, corps: { error: { message: 'PAS_HOTE' } } },
+    })
+    await bouton(b, 'Lancer Dessine des mots')!.trigger('click')
+    await avancer(0)
+    expect(b.app.page.text()).toContain('Seul l’hôte peut faire ça.')
+    expect(chemin(b)).toBe(`/salle/${CODE}`)
+    // « Réessayer » relance : cette fois le back accepte
+    await bouton(b, 'Réessayer')!.trigger('click')
+    await avancer(0)
+    await attendreChemin(b, `/salle/${CODE}/jeu`)
+  })
+
+  it('la partie finie : « Rejouer » relance le meme jeu pour l’hote ; « Retour a la salle » ramene a la salle', async () => {
+    const b = await hoteAvecTom()
+    rest(b, b.lea, 'POST', PARTIES, JEU)
+    await avancer(0)
+    await attendreChemin(b, `/salle/${CODE}/jeu`)
+    b.back.terminerPartie(CODE)
+    await avancer(0)
+    expect(b.app.page.get('h1').text()).toBe('La partie est finie.')
+    expect(chemin(b)).toBe(`/salle/${CODE}/jeu`)
+
+    await bouton(b, 'Rejouer')!.trigger('click')
+    await avancer(0)
+    expect(b.stub.corps.filter((c) => c !== null).at(-1)).toEqual(JEU)
+    expect(b.app.page.get('h1').text()).toBe('Dessine des mots')
+    expect(b.back.journal.filter((a) => a === `POST ${PARTIES}`)).toHaveLength(2)
+
+    // Elle finit encore : cette fois on retourne a la salle, qui est libre
+    b.back.terminerPartie(CODE)
+    await avancer(0)
+    await bouton(b, 'Retour à la salle')!.trigger('click')
+    await attendreChemin(b, `/salle/${CODE}`)
+    expect(bouton(b, 'Lancer Dessine des mots')).toBeDefined()
+    expect(b.app.page.text()).not.toContain('est en cours')
+  })
+
+  it('la partie finie : un joueur qui n’est pas l’hote ne peut que retourner a la salle', async () => {
+    const b = await dansLaSalle()
+    rest(b, tomDe(b), 'POST', PARTIES, JEU)
+    await avancer(0)
+    await attendreChemin(b, `/salle/${CODE}/jeu`)
+    b.back.terminerPartie(CODE)
+    await avancer(0)
+    expect(b.app.page.get('h1').text()).toBe('La partie est finie.')
+    expect(b.app.page.text()).toContain('L’hôte peut relancer une partie.')
+    expect(bouton(b, 'Rejouer')).toBeUndefined()
+    // Le seul bouton est le principal
+    expect(bouton(b, 'Retour à la salle')!.classes()).toContain('bg-primaire')
+    await bouton(b, 'Retour à la salle')!.trigger('click')
+    await attendreChemin(b, `/salle/${CODE}`)
+  })
+
+  it('« Rejouer » est grise, avec la raison, quand il ne reste pas assez de joueurs', async () => {
+    const b = await hoteAvecTom()
+    rest(b, b.lea, 'POST', PARTIES, JEU)
+    await avancer(0)
+    await attendreChemin(b, `/salle/${CODE}/jeu`)
+    rest(b, tomDe(b), 'POST', `/api/v1/salles/${CODE}/quitter`)
+    b.back.terminerPartie(CODE)
+    await avancer(0)
+    expect(b.app.page.get('h1').text()).toBe('La partie est finie.')
+    expect(bouton(b, 'Rejouer')!.attributes('disabled')).toBeDefined()
+    expect(b.app.page.text()).toContain('Il faut au moins 2 joueurs.')
+    expect(bouton(b, 'Retour à la salle')!.classes()).toContain('bg-primaire')
+  })
+
+  it('le direct ignore les messages de jeu (game.*) : rien ne bouge, rien ne casse', async () => {
+    const b = await dansLaSalle()
+    const avant = b.app.page.text()
+    for (const type of ['game.snapshot', 'game.event', 'game.dessin'])
+      b.reseau.sockets[0]!.connexion.envoyer(JSON.stringify({ v: 1, type, seq: 1, payload: {} }))
+    await avancer(0)
+    expect(b.app.page.text()).toBe(avant)
+    expect(useSalleDirecteStore().enDirect).toBe(true)
   })
 })
 

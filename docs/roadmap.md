@@ -15,6 +15,7 @@ Règles : un ticket = une branche = une PR ; on coche ici dans la même PR ; un 
 | [JF-004](tickets/JF-004-session-joueur-par-uuid.md) | Session du joueur : pseudo, uuid en `localStorage`, garde de routes, `401`, stockage vérifié (ADR 0003) | JB-005 (identité par uuid) | fait (2026-12-20, branche `feat/jf-004-session-uuid`) |
 | [JF-005](tickets/JF-005-salle-creer-rejoindre-quitter.md) | Salle : créer, rejoindre par code ou lien, quitter, liste des joueurs (REST, lecture régulière en attendant JF-006) | JB-006 (salle) | fait (2026-12-20, branche `feat/jf-005-salles`) |
 | [JF-006](tickets/JF-006-client-temps-reel.md) | Client temps réel : machine d'états, ticket, `hello`, reprise, faux serveur de test, salle en direct (pastilles, bandeau de reconnexion), écran de jeu provisoire | JB-007, JB-008 | fait (2026-12-20, branche `feat/jf-006-client-temps-reel`) |
+| [JF-016](tickets/JF-016-lancer-une-partie.md) | Lancer une partie depuis la salle : catalogue des jeux, « Lancer … » de l'hôte, partie en cours, « Rejouer » et retour à la salle | JB-008, JB-017 | fait (2026-12-21, branche `feat/jf-016-lancer-une-partie`) |
 | JF-007 | Premier plateau (jeu traceur) : vue, intentions, aide « Comment on joue ? », annonces `aria-live` | JB-008 | à faire |
 | JF-008 | Reprise visible : bandeau « On te reconnecte… » (fait en JF-006 pour la salle), coupure réseau en bout en bout, WebKit | JB-009 | en partie fait (JF-006) |
 | JF-009 | Installable (manifeste, icônes, service worker statique seulement), mise à jour sans recharger une partie | JF-001 | à faire |

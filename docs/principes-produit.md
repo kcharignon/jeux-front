@@ -55,6 +55,14 @@ Le texte vient d'un **code stable** du back, **en français et en majuscules** d
 | `SALLE_INTROUVABLE` | Cette salle n'existe pas ou n'existe plus. | Ton pseudo est gardé. | Vérifie le code ou crée ta salle. | **Créer une salle**, **Retour à l'accueil** |
 | `SALLE_PLEINE` | La salle est déjà pleine. | Ton pseudo est gardé. | Réessaie quand quelqu'un part, ou crée ta salle. | **Réessayer**, **Créer une salle** |
 | `PSEUDO_DEJA_PRIS` | Quelqu'un a déjà ce pseudo dans cette salle. | Le lien d'invitation marche toujours. | Choisis un autre pseudo pour entrer. | le champ, **Rejoindre** (le même joueur rentre sous le pseudo corrigé) |
+| `PAS_HOTE` | Seul l’hôte peut faire ça. | Ta place dans la salle ne change pas. | Demande à l’hôte de le faire. | **Réessayer** |
+| `PARTIE_EN_COURS` | Une partie est déjà en cours. | Rien n’a changé. | Attends la fin de la partie. | **Réessayer** |
+| `JEU_INCONNU` | Ce jeu n’existe pas. | Rien n’a changé. | Choisis un autre jeu. | **Réessayer** |
+| `NOMBRE_DE_JOUEURS_INVALIDE` | Il n’y a pas le bon nombre de joueurs. | La salle ne change pas. | Invite des amis, ou choisis un autre jeu. | **Réessayer** |
+| `PARTIE_INTROUVABLE` | Cette partie n’existe plus. | Tu n’as rien perdu. | Reviens à la salle. | **Retour à la salle** |
+| `ACTION_ILLEGALE` | Cette action n’est pas permise maintenant. | Rien n’a changé. | Regarde l’écran, puis réessaie. | — (réponse du jeu, JF-007) |
+| `PAS_DEVINEUR` | Tu ne peux pas deviner maintenant. | Rien n’a changé. | Attends le prochain dessin. | — (réponse du jeu, JF-007) |
+| `PARTIE_TERMINEE` | La partie est terminée. | Tu n’as rien perdu. | Reviens à la salle pour en lancer une autre. | **Retour à la salle** |
 | `TROP_DE_REQUETES` | Beaucoup de monde arrive en même temps. | Rien n'est perdu. | Réessaie dans {durée}. | **Réessayer** (actif après le délai donné par le back) |
 | `ERREUR_INTERNE` | Un souci est survenu de notre côté. | Tu n'as rien perdu. | Réessaie dans un instant. | **Réessayer** |
 | `REQUETE_INVALIDE` | Ça n'a pas marché. | Rien n'a changé. | Réessaie dans un instant. | **Réessayer** |
@@ -73,10 +81,13 @@ Règles d'affichage :
 - Un `404` ou un `409` attendu (lien d'une salle fermée, salle pleine) est un **état normal** de l'écran, pas une exception : il a son panneau et ses boutons.
 - Connexion perdue pendant une partie : « On te reconnecte… » (aucune action demandée tant que ça se rétablit).
 - `{durée}` : « {n} secondes » jusqu'à 90 secondes, « {n} minutes » au-delà (le plafond des essais de code inconnu peut valoir plusieurs minutes).
-- Codes du **protocole temps réel** (message `error`, en français comme l'API, `../jeux-back/docs/realtime/protocole.md`) : `PAS_TON_TOUR`, `ACTION_ILLEGALE`, `SALLE_PLEINE`, `TROP_DE_REQUETES`, `VERSION_NON_SUPPORTEE`. `SALLE_PLEINE` et `TROP_DE_REQUETES` reprennent les textes ci-dessus ; les trois autres sont écrits avec JF-006 et JF-007. Premier texte prévu, `PAS_TON_TOUR` : « Ce n'est pas encore ton tour. Rien n'a bougé. Attends la fin du tour de {pseudo}. »
+- Codes du **protocole temps réel** (message `error`, en français comme l'API, `../jeux-back/docs/realtime/protocole.md`) : ceux de la salle (`PAS_DANS_LA_SALLE`, `SALLE_INTROUVABLE`, `TROP_DE_REQUETES`, `VERSION_NON_SUPPORTEE`, `ERREUR_INTERNE`) reprennent les textes ci-dessus ; ceux de la partie (`PARTIE_INTROUVABLE`, `ACTION_ILLEGALE`, `PAS_DEVINEUR`, `PARTIE_TERMINEE`) ont leurs textes depuis JF-016 et seront affichés par JF-007.
 
 ## 5. Jouer ensemble
 
+- **Lancer une partie** (JF-016) : c'est **l'hôte** qui lance ; les autres lisent « L'hôte va lancer la partie. ». Le bouton dit le jeu (« Lancer Dessine des mots ») et n'est actif qu'avec le bon nombre de joueurs ; **grisé, il dit pourquoi à côté** (« Il faut au moins 2 joueurs. »), jamais un bouton muet. Les nombres viennent du catalogue du back, pas du front. Dans la salle, un seul bouton principal : « Retour dans la partie » s'il y a une partie, « Lancer… » pour l'hôte quand il peut, sinon « Inviter ».
+- **Une partie en cours** amène tout le monde à son écran, à l'arrivée comme au rechargement ; qui arrive après le lancement regarde. **Retourner à la salle est un choix** (« Retour à la salle ») : la partie ne reprend pas le joueur, il a « Retour dans la partie ».
+- **Fin de partie** : « La partie est finie. » L'hôte a « Rejouer » (même jeu, mêmes joueurs présents) ; les autres attendent (« L'hôte peut relancer une partie. ») ; tous ont « Retour à la salle ».
 - **Aucune règle ne punit la déconnexion** : une grâce, la reprise silencieuse, et l'abandon seulement après un temps décidé avec le propriétaire.
 - **Chronomètres facultatifs** par défaut ; s'il y en a un, il se voit bien avant d'expirer.
 - **Aucun classement public** ni comparaison entre joueurs sans décision du propriétaire.

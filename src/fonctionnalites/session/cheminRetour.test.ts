@@ -8,6 +8,8 @@ describe('nettoyerCheminRetour', () => {
     ['/', '/'],
     ['/salle/K7M2QX', '/salle/K7M2QX'],
     ['/salle/k7m2qx', '/salle/K7M2QX'],
+    // L'ecran de jeu d'une salle ramene a la salle : on y entre toujours par elle
+    ['/salle/K7M2QX/jeu', '/salle/K7M2QX'],
   ])('accepte %s', (brut, attendu) => {
     expect(nettoyerCheminRetour(brut)).toBe(attendu)
   })
@@ -20,6 +22,8 @@ describe('nettoyerCheminRetour', () => {
     'javascript:alert(1)',
     '/salle/../x',
     '/salle/K7M2QX/../../x',
+    '/salle/K7M2QX/autre',
+    '/salle/K7M2QX/jeu/x',
     '/salle/K7M2QXA',
     '/salle/K7M2Q',
     '/salle/K7M2Q0',
