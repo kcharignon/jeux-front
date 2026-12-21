@@ -12,7 +12,7 @@ async function ouvrirJoueur(browser: Browser) {
   page.on('console', (m) => {
     if (m.type() === 'error' || m.type() === 'warning') erreursConsole.push(m.text())
   })
-  return { contexte, page, erreursConsole }
+  return { contexte, page, erreursConsole, trames: ecouterLesTrames(page) }
 }
 
 async function codeAffiche(page: Page): Promise<string> {
@@ -191,8 +191,7 @@ test('parcours reel : changer de pseudo en salle (autre navigateur, meme place),
     // Lea voit le nouveau nom a la meme place (2e), annonce comme un changement et non un depart
     const noms = lea.page.getByRole('list', { name: 'Joueurs dans la salle' }).locator('bdi')
     await expect(noms).toHaveText([pseudoLea, `Tomas${marque}`], { timeout: 10_000 })
-    // (« On te reconnecte… » est aussi un status : ici le WebSocket est refuse par le back, l'origine de ce serveur d'essai n'etant
-    // pas dans REALTIME_ORIGINES, et la salle se lit alors en repli)
+    // (plusieurs `status` coexistent dans la salle : on cible celui de l'annonce)
     await expect(
       lea.page.getByRole('status').filter({ hasText: 's’appelle maintenant' }),
     ).toContainText(`${pseudoTom} s’appelle maintenant Tomas${marque}.`)
@@ -316,6 +315,172 @@ test('parcours reel : l’hote lance une partie, tout le monde passe au jeu, y r
     await expect(ami.page).toHaveURL(adresseJeu)
   } finally {
     for (const joueur of [hote, ami, retard]) {
+      expect(joueur.erreursConsole.filter((m) => !m.includes('404') && !m.includes('403'))).toEqual(
+        [],
+      )
+      await joueur.contexte.close()
+    }
+  }
+})
+
+interface JoueurReel {
+  page: Page
+  /** Les trames que son navigateur a recues du serveur temps reel. */
+  trames: unknown[]
+}
+
+/** Qui choisit le mot (le back decide), et qui devine. `null` : personne n'a encore le choix. */
+async function quiDessine(joueurs: [JoueurReel, JoueurReel]) {
+  for (const [i, dessinateur] of joueurs.entries()) {
+    const choix = dessinateur.page.getByRole('heading', {
+      level: 1,
+      name: 'Choisis un mot à dessiner.',
+    })
+    if (await choix.isVisible()) return { dessinateur, devineur: joueurs[1 - i] as JoueurReel }
+  }
+  return null
+}
+
+/** Un trait en diagonale sur le canevas du dessinateur. */
+async function tracerUnTrait(page: Page): Promise<void> {
+  const boite = await page.locator('canvas').boundingBox()
+  if (boite === null) throw new Error('le canevas n’est pas affiche')
+  await page.mouse.move(boite.x + boite.width * 0.2, boite.y + boite.height * 0.3)
+  await page.mouse.down()
+  await page.mouse.move(boite.x + boite.width * 0.8, boite.y + boite.height * 0.7, { steps: 12 })
+  await page.mouse.up()
+}
+
+/** Le nombre de cases du canevas qui ne sont pas du fond : « il y a un dessin ». */
+function casesColorees(page: Page): Promise<number> {
+  return page.locator('canvas').evaluate((c) => {
+    const d = (c as HTMLCanvasElement).getContext('2d')!.getImageData(0, 0, 320, 240).data
+    const fond = `${d[0]},${d[1]},${d[2]}`
+    let n = 0
+    for (let i = 0; i < d.length; i += 4) if (`${d[i]},${d[i + 1]},${d[i + 2]}` !== fond) n++
+    return n
+  })
+}
+
+/** Les trames que le navigateur d'un joueur recoit du serveur temps reel, lues en JSON (une trame illisible est ignoree). */
+function ecouterLesTrames(page: Page): unknown[] {
+  const trames: unknown[] = []
+  page.on('websocket', (ws) =>
+    ws.on('framereceived', (trame) => {
+      try {
+        trames.push(JSON.parse(String(trame.payload)))
+      } catch {
+        // pas du JSON : ce n'est pas un message du protocole
+      }
+    }),
+  )
+  return trames
+}
+
+const sansAccentNiTiret = (texte: string) =>
+  texte.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replace(/[-\s]/g, '')
+
+/**
+ * Le mot est-il dans ces trames, a un endroit ou un devineur ne devrait rien lire ?
+ * On regarde les VALEURS (jamais les noms de champs), sauf les mots du protocole (type, phase, role…) et ce que le joueur a
+ * lui-meme tape (`texte`) : un mot du dictionnaire peut s'ecrire comme un role ou une phase (« dessin »).
+ */
+function motDansLesTrames(trames: unknown[], mot: string): boolean {
+  const ignores = new Set(['type', 'jeu', 'phase', 'role', 'nom', 'texte'])
+  const cherche = (valeur: unknown, cle = ''): boolean => {
+    if (typeof valeur === 'string')
+      return !ignores.has(cle) && sansAccentNiTiret(valeur) === sansAccentNiTiret(mot)
+    if (Array.isArray(valeur)) return valeur.some((v) => cherche(v, cle))
+    if (valeur !== null && typeof valeur === 'object')
+      return Object.entries(valeur).some(([k, v]) => cherche(v, k))
+    return false
+  }
+  return trames.some((trame) => cherche(trame))
+}
+
+test('parcours reel : une partie de « Dessine des mots » — choisir, dessiner, deviner, reveler', async ({
+  browser,
+}) => {
+  test.setTimeout(90_000)
+  const hote = await ouvrirJoueur(browser)
+  const ami = await ouvrirJoueur(browser)
+  try {
+    await hote.page.goto('/')
+    await hote.page.getByLabel('Ton pseudo').fill(`Dol${marque}`)
+    await hote.page.getByRole('button', { name: 'Continuer' }).click()
+    await hote.page.getByRole('button', { name: 'Créer une salle' }).click()
+    await expect(hote.page.getByText('1 joueur sur 8')).toBeVisible()
+    const code = await codeAffiche(hote.page)
+    await ami.page.goto(`/salle/${code}`)
+    await ami.page.getByLabel('Ton pseudo').fill(`Dam${marque}`)
+    await ami.page.getByRole('button', { name: 'Rejoindre la salle' }).click()
+    await expect(ami.page.getByText('L’hôte va lancer la partie.')).toBeVisible()
+    const lancer = hote.page.getByRole('button', { name: /^Lancer / })
+    await expect(lancer).toBeEnabled({ timeout: 10_000 })
+    await lancer.click()
+
+    // Choix : le back decide qui dessine en premier ; l'autre attend
+    await expect.poll(() => quiDessine([hote, ami]), { timeout: 15_000 }).not.toBeNull()
+    const { dessinateur, devineur } = (await quiDessine([hote, ami])) ?? {
+      dessinateur: hote,
+      devineur: ami,
+    }
+    await expect(
+      devineur.page.getByRole('heading', { level: 1, name: /choisit un mot…$/ }),
+    ).toBeVisible()
+    await expect(devineur.page.getByRole('button', { name: /^(?!Retour)/ })).toHaveCount(0)
+
+    // Le dessinateur touche l'un des trois mots (tire au sort par le back : on lit ce qui est propose)
+    const mots = dessinateur.page.getByRole('main').getByRole('list').getByRole('button')
+    await expect(mots).toHaveCount(3)
+    const proposes = await mots.allInnerTexts()
+    await mots.first().click()
+    const titreDessinateur = dessinateur.page.getByRole('heading', {
+      level: 1,
+      name: /^Dessine : /,
+    })
+    await expect(titreDessinateur).toBeVisible({ timeout: 10_000 })
+    const mot = (await titreDessinateur.innerText()).replace(/^Dessine : /, '')
+    expect(sansAccentNiTiret(mot)).toBe(sansAccentNiTiret(proposes[0] ?? ''))
+
+    // Dessin : le devineur voit le nombre de lettres, pas le mot
+    await expect(
+      devineur.page.getByRole('heading', { level: 1, name: 'Trouve le mot.' }),
+    ).toBeVisible({ timeout: 10_000 })
+    await expect(devineur.page.getByLabel('Ta proposition')).toBeVisible()
+    await expect(dessinateur.page.getByLabel('Ta proposition')).toHaveCount(0)
+
+    // Un trait du dessinateur arrive chez le devineur
+    await tracerUnTrait(dessinateur.page)
+    await expect.poll(() => casesColorees(devineur.page), { timeout: 10_000 }).toBeGreaterThan(50)
+
+    // Le secret : ce que le devineur a recu jusqu'ici ne contient pas le mot (ni vue.mot, ni les trois mots proposes)
+    expect(motDansLesTrames(devineur.trames, mot)).toBe(false)
+    for (const propose of proposes) expect(motDansLesTrames(devineur.trames, propose)).toBe(false)
+
+    // Un mauvais essai (inventé, sans lien avec un mot du dictionnaire), puis le bon
+    const proposition = devineur.page.getByLabel('Ta proposition')
+    await proposition.fill('zzzqx')
+    await devineur.page.getByRole('button', { name: 'Proposer' }).click()
+    await expect(
+      devineur.page.getByRole('list', { name: 'Tes propositions' }).getByText('Pas ça'),
+    ).toBeVisible({ timeout: 10_000 })
+    await proposition.fill(mot)
+    await proposition.press('Enter')
+
+    // Le seul devineur a trouve : le back n'attend pas la fin du temps, il passe tout de suite a la revelation (le mot pour les deux)
+    for (const joueur of [hote, ami]) {
+      await expect(
+        joueur.page.getByRole('heading', { level: 1, name: `C’était : ${mot}` }),
+      ).toBeVisible({ timeout: 15_000 })
+      await expect(joueur.page.getByRole('list', { name: 'Points de ce dessin' })).toBeVisible()
+    }
+    // Le devineur a ete prevenu, sans qu'on lui redise le mot
+    await expect(devineur.page.getByRole('status').filter({ hasText: 'Bravo' })).toContainText(
+      'Bravo, tu as trouvé.',
+    )
+  } finally {
+    for (const joueur of [hote, ami]) {
       expect(joueur.erreursConsole.filter((m) => !m.includes('404') && !m.includes('403'))).toEqual(
         [],
       )

@@ -16,7 +16,7 @@ Règles : un ticket = une branche = une PR ; on coche ici dans la même PR ; un 
 | [JF-005](tickets/JF-005-salle-creer-rejoindre-quitter.md) | Salle : créer, rejoindre par code ou lien, quitter, liste des joueurs (REST, lecture régulière en attendant JF-006) | JB-006 (salle) | fait (2026-12-20, branche `feat/jf-005-salles`) |
 | [JF-006](tickets/JF-006-client-temps-reel.md) | Client temps réel : machine d'états, ticket, `hello`, reprise, faux serveur de test, salle en direct (pastilles, bandeau de reconnexion), écran de jeu provisoire | JB-007, JB-008 | fait (2026-12-20, branche `feat/jf-006-client-temps-reel`) |
 | [JF-016](tickets/JF-016-lancer-une-partie.md) | Lancer une partie depuis la salle : catalogue des jeux, « Lancer … » de l'hôte, partie en cours, « Rejouer » et retour à la salle | JB-008, JB-017 | fait (2026-12-21, branche `feat/jf-016-lancer-une-partie`) |
-| JF-007 | Premier plateau (jeu traceur) : vue, intentions, aide « Comment on joue ? », annonces `aria-live` | JB-008 | à faire |
+| [JF-007](tickets/JF-007-ecrans-du-jeu.md) | Les écrans de « Dessine des mots » : messages `game.*`, suivi et reprise de la partie, choix, dessin (dessinateur, devineur, spectateur), révélation, fin, compte à rebours réglé sur le serveur, mot secret, annonces `aria-live` | JB-015 à JB-017 | fait (2026-12-21, branche `feat/jf-007-ecrans-du-jeu`) ; l'aide « Comment on joue ? » reste à faire |
 | JF-008 | Reprise visible : bandeau « On te reconnecte… » (fait en JF-006 pour la salle), coupure réseau en bout en bout, WebKit | JB-009 | en partie fait (JF-006) |
 | JF-009 | Installable (manifeste, icônes, service worker statique seulement), mise à jour sans recharger une partie | JF-001 | à faire |
 | JF-010 | Livraison : image statique, release, déploiement par le back, CSP et en-têtes vérifiés | JB-010 | à faire |
@@ -48,7 +48,7 @@ Notés au cadrage de JF-004 / JF-005 (2026-12-19), non traités, avec ce qui les
 - **Aperçu d'une salle avant de la rejoindre** (« Léa t'invite », salle pleine ou fermée détectée avant de taper un pseudo) : reporté par le back, ajout compatible plus tard (`GET /api/v1/salles/{code}/apercu` demandé). D'ici là : « Tu es invité dans la salle {code}. »
 - **Retrouver sa place depuis un autre navigateur ou un autre appareil** : l'identité vit dans le navigateur (ADR 0003). Hors décision du propriétaire.
 - **Deux joueurs sur un même navigateur** (même `localStorage`) : fenêtre privée ou autre navigateur ; à noter dans le `README` au premier écran branché.
-- **Choix du jeu à la création de la salle** : arrive avec le premier jeu (JF-007) ; il se fond dans « Créer une salle » pour ne pas ajouter de geste.
+- **Choix du jeu à la création de la salle** : à faire avec le deuxième jeu (JF-011) ; il se fond dans « Créer une salle » pour ne pas ajouter de geste.
 - **Expulser un joueur**, renommer une salle, prolonger la durée de vie d'une salle.
 
 ## Définition de « terminé » d'un ticket

@@ -479,7 +479,9 @@ for (const taille of [TAILLES[0], TAILLES[2]]) {
 
       // La partie est lancee : l'ecran de jeu (provisoire), puis la salle avec « Retour dans la partie »
       await page.getByRole('button', { name: 'Lancer Dessine des mots' }).click()
-      await expect(page.getByText('La partie est en cours.')).toBeVisible()
+      await expect(
+        page.getByRole('heading', { level: 1, name: 'Choisis un mot à dessiner.' }),
+      ).toBeVisible()
       await photo('lancer-en-cours')
       await page.getByRole('button', { name: 'Retour à la salle' }).click()
       await expect(page.getByRole('button', { name: 'Retour dans la partie' })).toBeVisible()
@@ -493,6 +495,123 @@ for (const taille of [TAILLES[0], TAILLES[2]]) {
       await expect(pageTom.getByText('L’hôte peut relancer une partie.')).toBeVisible()
       await pageTom.screenshot({ path: `captures/lancer-fin-invite-${taille.nom}-${theme}.png` })
       await contexteTom.close()
+    })
+  }
+}
+
+// « Dessine des mots » (JF-007) : le tour entier vu par Lea (elle dessine), Tom (il devine) et Zoe (arrivee en retard, elle regarde).
+for (const taille of [TAILLES[0], TAILLES[2]]) {
+  for (const theme of THEMES) {
+    test(`dessine des mots ${taille.nom} ${theme}`, async ({ page, context, browser, baseURL }) => {
+      const back = new FauxBack()
+      back.ajouterSalle('K7M2QX', [])
+      const lea = back.ajouterMembre('K7M2QX', 'Léa')
+      const tom = back.ajouterMembre('K7M2QX', 'Tom')
+      await context.addInitScript(
+        ([uuid]) => {
+          localStorage.setItem('sj.joueur', uuid ?? '')
+          localStorage.setItem('sj.pseudo', 'Léa')
+        },
+        [lea],
+      )
+      const { tempsReel } = await brancherFauxBack(context, back)
+      await page.setViewportSize({ width: taille.largeur, height: taille.hauteur })
+      await page.emulateMedia({ colorScheme: theme === 'clair' ? 'light' : 'dark' })
+      const photo = (nom: string) =>
+        page.screenshot({ path: `captures/jeu-${nom}-${taille.nom}-${theme}.png` })
+
+      const autre = async (uuid: string, pseudo: string) => {
+        const contexte = await browser.newContext({
+          ...(baseURL === undefined ? {} : { baseURL }),
+          locale: 'fr-FR',
+          viewport: { width: taille.largeur, height: taille.hauteur },
+          colorScheme: theme === 'clair' ? 'light' : 'dark',
+        })
+        await contexte.addInitScript(
+          ([id, nom]) => {
+            localStorage.setItem('sj.joueur', id ?? '')
+            localStorage.setItem('sj.pseudo', nom ?? '')
+          },
+          [uuid, pseudo],
+        )
+        await brancherFauxBack(contexte, back, tempsReel)
+        const onglet = await contexte.newPage()
+        await onglet.goto('/salle/K7M2QX')
+        const photoDe = (nom: string) =>
+          onglet.screenshot({ path: `captures/jeu-${nom}-${taille.nom}-${theme}.png` })
+        return { contexte, onglet, photoDe }
+      }
+      const titre = (p: typeof page, nom: string | RegExp) =>
+        p.getByRole('heading', { level: 1, name: nom })
+
+      const joueurTom = await autre(tom, 'Tom')
+      await page.goto('/salle/K7M2QX')
+      await page.getByRole('button', { name: 'Lancer Dessine des mots' }).click()
+      const partieId = back.salles.get('K7M2QX')!.partie!.id
+
+      // Choix : Lea voit trois mots, Tom attend
+      await expect(titre(page, 'Choisis un mot à dessiner.')).toBeVisible()
+      await expect(titre(joueurTom.onglet, 'Léa choisit un mot…')).toBeVisible()
+      await photo('choix-dessinateur')
+      await joueurTom.photoDe('choix-attente')
+
+      // Dessin : Lea trace, Tom cherche
+      await page.getByRole('button', { name: 'jet-ski' }).click()
+      await expect(titre(page, 'Dessine : jet-ski')).toBeVisible()
+      await expect(titre(joueurTom.onglet, 'Trouve le mot.')).toBeVisible()
+      const boite = await page.locator('canvas').boundingBox()
+      expect(boite).not.toBeNull()
+      const zone = boite ?? { x: 0, y: 0, width: 0, height: 0 }
+      await page.mouse.move(zone.x + zone.width * 0.15, zone.y + zone.height * 0.7)
+      await page.mouse.down()
+      await page.mouse.move(zone.x + zone.width * 0.5, zone.y + zone.height * 0.25, { steps: 10 })
+      await page.mouse.move(zone.x + zone.width * 0.85, zone.y + zone.height * 0.7, { steps: 10 })
+      await page.mouse.up()
+      await joueurTom.onglet.getByLabel('Ta proposition').fill('bateau')
+      await joueurTom.onglet.getByRole('button', { name: 'Proposer' }).click()
+      await expect(
+        joueurTom.onglet.getByRole('list', { name: 'Tes propositions' }).getByText('Pas ça'),
+      ).toBeVisible()
+      await photo('dessin-dessinateur')
+      await joueurTom.photoDe('dessin-devineur')
+
+      // Zoe arrive en retard : elle regarde, sans champ
+      const zoe = back.ajouterMembre('K7M2QX', 'Zoé')
+      const joueurZoe = await autre(zoe, 'Zoé')
+      await expect(titre(joueurZoe.onglet, 'Tu regardes la partie.')).toBeVisible()
+      await joueurZoe.photoDe('dessin-spectateur')
+
+      // Tom trouve : il attend les autres, Lea le voit
+      await joueurTom.onglet.getByLabel('Ta proposition').fill('jet ski')
+      await joueurTom.onglet.getByRole('button', { name: 'Proposer' }).click()
+      await expect(
+        joueurTom.onglet.getByText('Tu as trouvé le mot. Attends les autres.'),
+      ).toBeVisible()
+      await expect(
+        page.getByRole('list', { name: 'Joueurs de la partie' }).getByText('a trouvé'),
+      ).toBeVisible()
+      await photo('a-trouve-dessinateur')
+      await joueurTom.photoDe('a-trouve-devineur')
+
+      // Revelation : le mot et les points
+      tempsReel.avancerPartie(partieId)
+      await expect(titre(page, 'C’était : jet-ski')).toBeVisible()
+      await expect(titre(joueurTom.onglet, 'C’était : jet-ski')).toBeVisible()
+      await photo('revelation')
+      await joueurTom.photoDe('revelation-devineur')
+
+      // La fin : le classement, puis la salle libre
+      for (let i = 0; i < 4; i++) tempsReel.avancerPartie(partieId)
+      await expect(titre(page, 'La partie est finie.')).toBeVisible()
+      await expect(titre(joueurTom.onglet, 'La partie est finie.')).toBeVisible()
+      await joueurTom.photoDe('fin-attente')
+      tempsReel.terminerPartie(partieId)
+      await expect(page.getByRole('button', { name: 'Rejouer' })).toBeVisible()
+      await photo('fin-hote')
+      await expect(joueurTom.onglet.getByText('L’hôte peut relancer une partie.')).toBeVisible()
+      await joueurTom.photoDe('fin-invite')
+      await joueurZoe.contexte.close()
+      await joueurTom.contexte.close()
     })
   }
 }

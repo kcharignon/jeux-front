@@ -183,10 +183,14 @@ test("la partie lancee par l'hote : tout le monde passe a l'ecran de jeu, avec u
     corps: { jeu: 'dessine-des-mots' },
   })
   expect(reponse.statut).toBe(201)
-  for (const p of [page, pageTom]) {
+  for (const p of [page, pageTom])
     await expect(p).toHaveURL(new RegExp(`/salle/${CODE}/jeu$`), VITE)
-    await expect(p.getByRole('heading', { level: 1, name: 'Dessine des mots' })).toBeVisible()
-  }
+  await expect(
+    page.getByRole('heading', { level: 1, name: 'Choisis un mot à dessiner.' }),
+  ).toBeVisible()
+  await expect(
+    pageTom.getByRole('heading', { level: 1, name: 'Léa choisit un mot…' }),
+  ).toBeVisible()
   await verifierAccessibilite(pageTom)
 
   // Le retour a la salle : on y est, la partie est toujours la, et rien ne renvoie au jeu tout seul

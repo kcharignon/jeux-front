@@ -176,23 +176,23 @@ function ecranJeu(options: {
       jeu: 'jeu' in options ? options.jeu : DESSINE,
       fin: options.fin,
       hote: options.hote,
-      nombreDeJoueurs: options.joueurs,
+      joueurs: salle({ moiHote: options.hote, joueurs: options.joueurs }).joueurs,
+      partie: null,
+      reconnexion: false,
       erreur: options.erreur ?? null,
       occupe: false,
     },
   })
 }
 
-describe('EcranJeu', () => {
-  it('en partie : le nom du jeu, « La partie est en cours. » et le retour a la salle', async () => {
+describe('EcranJeu : la partie et sa fin', () => {
+  it('avant la vue de la partie : « On rejoint la partie… » et le retour a la salle', async () => {
     const composant = ecranJeu({ fin: false, hote: false, joueurs: 3 })
-    expect(composant.get('h1').text()).toBe('Dessine des mots')
-    expect(composant.text()).toContain('La partie est en cours.')
+    expect(composant.get('h1').text()).toBe('On rejoint la partie…')
     await composant.get('button').trigger('click')
     expect(composant.emitted('retour')).toHaveLength(1)
     composant.unmount()
   })
-
   it('le titre prend le focus a l’arrivee et a la fin de la partie', async () => {
     const composant = ecranJeu({ fin: false, hote: true, joueurs: 3 })
     expect(document.activeElement).toBe(composant.get('h1').element)

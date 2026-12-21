@@ -94,6 +94,18 @@ const { ecran, jeuTermine } = useEcranDeJeu({
   surEcranDeJeu,
   aller,
 })
+// La partie se suit sur l'ecran de jeu (`game.join`, et a chaque reprise), pas dans la salle (`game.leave`). Quand elle finit
+// sous nos yeux la salle est libre : on ne la suit plus, mais sa derniere vue (le classement) reste a l'ecran.
+watch(
+  () => [ecran.value, salle.value?.partie?.id ?? null, direct.code === code.value] as const,
+  ([cible, partieId, suivie]) => {
+    if (!suivie) return
+    if (cible === 'jeu' && partieId !== null) direct.suivrePartie(partieId)
+    else if (cible === 'fin') direct.figerPartie()
+    else direct.quitterPartie()
+  },
+  { immediate: true, flush: 'post' },
+)
 // Le catalogue des jeux et le lancement d'une partie (reserve a l'hote : le back reste juge).
 const jeuxRequete = useJeuxRequete(() => etat.value.nom === 'salle' && !quitte.value)
 const lancement = useLancerPartieMutation()
@@ -229,11 +241,16 @@ function resterDansMaSalle(salleActuelle: string) {
     :jeu="jeuxRequete.data.value?.find((jeu) => jeu.id === jeuAffiche)"
     :fin="ecran === 'fin'"
     :hote="suisHote(salle)"
-    :nombre-de-joueurs="salle.joueurs.length"
+    :joueurs="salle.joueurs"
+    :partie="direct.partie"
+    :reconnexion="direct.bandeauReconnexion"
     :erreur="erreurLancement"
     :occupe="lancement.isPending.value"
     @rejouer="jeuTermine !== null && lancer(jeuTermine)"
     @retour="changerEcran('salle')"
+    @choisir="direct.choisirMot($event)"
+    @deviner="direct.deviner($event)"
+    @dessiner="direct.dessiner($event)"
   />
 
   <EcranSalle

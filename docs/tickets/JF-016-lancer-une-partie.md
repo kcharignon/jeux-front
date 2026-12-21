@@ -32,6 +32,6 @@ La salle sait qui est là et le suit en direct (JF-006). Il manque le geste qui 
 - **Le front ne sait pas qui joue et qui regarde** : `Salle.partie` ne donne que `{jeu, id}`. Un arrivé en retard et un joueur voient le même écran provisoire ; la distinction viendra avec `game.snapshot` (JF-007).
 - **Rien n'a été essayé contre le vrai back** (même réserve que JF-006) : `make start` + `make realtime` côté back puis `make e2e-reel`. Les faux serveurs sont validés contre les schémas, pas contre `app:realtime:run`.
 
-## Hors périmètre
+## Hors périmètre (fait ensuite dans [JF-007](JF-007-ecrans-du-jeu.md) : l'écran de jeu, les messages `game.*`, la liste de qui joue et de qui regarde)
 
 L'écran de jeu lui-même, les messages `game.join` / `game.action` / `game.snapshot` / `game.event` / `game.dessin` et leurs types (JF-007) ; le choix du jeu à la création de la salle ; la liste de qui joue et de qui regarde.

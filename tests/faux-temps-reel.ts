@@ -3,7 +3,9 @@
 // sait RIEN de la forme de la connexion : on lui donne des `ConnexionServeur` (un tuyau ou ecrire, un moyen de fermer).
 // Les tests unitaires le branchent a un faux WebSocket (tests/faux-websocket.ts), les tests de bout en bout a
 // `page.routeWebSocket` (e2e/faux-temps-reel.ts). Il ne parle jamais a un vrai serveur. Uuid et tickets factices seulement.
+import type { Action } from '../src/fonctionnalites/dessin'
 import type { EvenementJournal, FauxBack } from './faux-back'
+import { PartieFausse, type Sortie } from './faux-jeu'
 
 /** Le tuyau d'une connexion, vu du serveur. */
 export interface ConnexionServeur {
@@ -23,6 +25,8 @@ interface EtatConnexion {
   /** L'uuid du joueur (secret : il ne sort jamais d'ici). `null` avant `hello`. */
   joueurId: string | null
   suivi: Suivi | null
+  /** La partie suivie par `game.join`, avec l'identifiant PUBLIC du membre qui la joue. */
+  partie: { readonly partieId: string; readonly membreId: string } | null
 }
 
 interface Enveloppe {
@@ -34,6 +38,7 @@ interface Enveloppe {
 }
 
 const CODE = /^[A-HJKMNP-Z2-9]{6}$/
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
 export class FauxTempsReel {
   private readonly connexions = new Map<ConnexionServeur, EtatConnexion>()
@@ -41,6 +46,12 @@ export class FauxTempsReel {
   readonly recus: { type: string; message: Enveloppe }[] = []
   /** Tous les messages que le serveur a envoyes (pour les rejouer contre les schemas). */
   readonly envoyes: Enveloppe[] = []
+  /** Ce que chaque joueur a recu (cle = uuid du joueur factice) : sert a verifier ce qu'un devineur n'a JAMAIS recu. */
+  readonly recuPar = new Map<string, Enveloppe[]>()
+  /** Les parties en cours, par identifiant. */
+  readonly parties = new Map<string, PartieFausse>()
+  /** Ecart de l'horloge du serveur avec celle de l'appareil (ms) : les comptes a rebours ne doivent pas s'en soucier. */
+  decalageHorlogeMs = 0
   /** Les adresses ouvertes par les clients, dans l'ordre. */
   readonly adresses: string[] = []
   /** Evenements gardes dans le journal d'une salle : au dela, une reprise recoit un instantane. */
@@ -85,7 +96,7 @@ export class FauxTempsReel {
       connexion.fermer(1006)
       return
     }
-    this.connexions.set(connexion, { joueurId: null, suivi: null })
+    this.connexions.set(connexion, { joueurId: null, suivi: null, partie: null })
   }
 
   fermee(connexion: ConnexionServeur): void {
@@ -144,6 +155,13 @@ export class FauxTempsReel {
         return
       case 'room.join':
         return this.rejoindre(connexion, etat, message)
+      case 'game.join':
+        return this.suivrePartie(connexion, etat, message)
+      case 'game.leave':
+        etat.partie = null
+        return this.envoyer(connexion, 'ack', {}, { id: message.id })
+      case 'game.action':
+        return this.agir(connexion, etat, message)
       case 'room.leave':
         if (etat.suivi) {
           const { code } = etat.suivi
@@ -211,9 +229,171 @@ export class FauxTempsReel {
     this.diffuserPresence(code)
   }
 
+  // ------------------------------------------------------------------------------------------------------------ parties
+
+  /** L'heure du serveur, en ms depuis 1970 (decalee de `decalageHorlogeMs` : jamais celle de l'appareil). */
+  readonly horloge = (): number => Date.now() + this.decalageHorlogeMs
+
+  /** La partie `partieId`, creee a la premiere demande avec les membres de la salle qui la joue (identifiants publics). */
+  private partie(partieId: string): { partie: PartieFausse; code: string } | null {
+    for (const salle of this.back.salles.values()) {
+      if (salle.partie?.id !== partieId) continue
+      let partie = this.parties.get(partieId)
+      if (!partie) {
+        partie = new PartieFausse(
+          partieId,
+          salle.membres.map((m) => m.publicId),
+          this.horloge,
+        )
+        this.parties.set(partieId, partie)
+      }
+      return { partie, code: salle.code }
+    }
+    return null
+  }
+
+  /** L'identifiant public du joueur dans la salle de cette partie, ou `null` s'il n'y est pas. */
+  private membreDePartie(code: string, joueurId: string | null): string | null {
+    return this.back.salles.get(code)?.membres.find((m) => m.id === joueurId)?.publicId ?? null
+  }
+
+  private suivrePartie(connexion: ConnexionServeur, etat: EtatConnexion, message: Enveloppe): void {
+    const { partieId } = message.payload
+    if (typeof partieId !== 'string' || !UUID.test(partieId))
+      return this.erreur(connexion, message.id, 'REQUETE_INVALIDE')
+    const trouvee = this.partie(partieId)
+    const membreId = trouvee ? this.membreDePartie(trouvee.code, etat.joueurId) : null
+    if (!trouvee || membreId === null)
+      return this.erreur(connexion, message.id, 'PARTIE_INTROUVABLE')
+    etat.partie = { partieId, membreId }
+    this.envoyerInstantane(connexion, trouvee.partie, membreId)
+    if (trouvee.partie.actions.length > 0)
+      this.envoyer(connexion, 'game.dessin', {
+        partieId,
+        depuis: 0,
+        actions: trouvee.partie.actions.slice(0, 400),
+      })
+    this.envoyer(connexion, 'ack', { seq: trouvee.partie.seq }, { id: message.id })
+  }
+
+  private agir(connexion: ConnexionServeur, etat: EtatConnexion, message: Enveloppe): void {
+    const { partieId, type, donnees } = message.payload
+    const refus = this.executer(etat.joueurId, partieId, type, donnees)
+    if (refus !== null) return this.erreur(connexion, message.id, refus)
+    const seq = typeof partieId === 'string' ? (this.parties.get(partieId)?.seq ?? 0) : 0
+    this.envoyer(connexion, 'ack', { seq }, { id: message.id })
+  }
+
+  /**
+   * Une action de partie, comme si ce joueur l'envoyait sur sa connexion. Rend le code d'erreur du protocole si elle est refusee, ou
+   * `null` quand elle est prise (les evenements et instantanes sont alors partis chez tous ceux qui suivent la partie).
+   */
+  private executer(
+    joueurId: string | null,
+    partieId: unknown,
+    type: unknown,
+    donnees: unknown,
+  ): string | null {
+    if (typeof partieId !== 'string' || !UUID.test(partieId) || typeof type !== 'string')
+      return 'REQUETE_INVALIDE'
+    const trouvee = this.partie(partieId)
+    const membreId = trouvee ? this.membreDePartie(trouvee.code, joueurId) : null
+    if (!trouvee || membreId === null) return 'PARTIE_INTROUVABLE'
+    const { partie } = trouvee
+    const corps = (typeof donnees === 'object' && donnees !== null ? donnees : {}) as Record<
+      string,
+      unknown
+    >
+    let sortie: Sortie | string
+    switch (type) {
+      case 'choisir_mot':
+        if (typeof corps.mot !== 'string' || corps.mot.length > 80) return 'REQUETE_INVALIDE'
+        sortie = partie.choisirMot(membreId, corps.mot)
+        break
+      case 'deviner':
+        if (typeof corps.texte !== 'string' || corps.texte === '' || corps.texte.length > 60)
+          return 'REQUETE_INVALIDE'
+        sortie = partie.deviner(membreId, corps.texte)
+        break
+      case 'dessiner':
+        sortie = partie.dessiner(membreId, corps as unknown as Action)
+        break
+      default:
+        return 'REQUETE_INVALIDE'
+    }
+    if (typeof sortie === 'string') return sortie
+    this.diffuserPartie(partie, sortie)
+    return null
+  }
+
+  /** Un AUTRE joueur (un autre telephone, qu'on ne montre pas) agit dans la partie : il choisit, dessine ou devine. `null` : pris. */
+  jouer(joueurId: string, partieId: string, type: string, donnees: object): string | null {
+    return this.executer(joueurId, partieId, type, donnees)
+  }
+
+  /** Dit a tous ceux qui suivent la partie ce que `sortie` demande : les evenements, puis chacun son instantane. */
+  private diffuserPartie(partie: PartieFausse, sortie: Sortie): void {
+    for (const evenement of sortie.evenements)
+      for (const [connexion, etat] of this.connexions) {
+        if (etat.partie?.partieId !== partie.partieId) continue
+        if (evenement.pour !== 'tous' && evenement.pour !== etat.partie.membreId) continue
+        this.envoyer(
+          connexion,
+          'game.event',
+          { partieId: partie.partieId, nom: evenement.nom, donnees: evenement.donnees },
+          { seq: partie.seq },
+        )
+      }
+    if (sortie.instantane) this.diffuserInstantanes(partie)
+  }
+
+  private diffuserInstantanes(partie: PartieFausse): void {
+    for (const [connexion, etat] of this.connexions)
+      if (etat.partie?.partieId === partie.partieId)
+        this.envoyerInstantane(connexion, partie, etat.partie.membreId)
+  }
+
+  private envoyerInstantane(
+    connexion: ConnexionServeur,
+    partie: PartieFausse,
+    membreId: string,
+  ): void {
+    this.envoyer(connexion, 'game.snapshot', {
+      partieId: partie.partieId,
+      jeu: 'dessine-des-mots',
+      seq: partie.seq,
+      heureServeurMs: this.horloge(),
+      vue: partie.vuePour(membreId),
+    })
+  }
+
+  /** Le temps est ecoule (ou tous ont trouve) : le serveur passe a la phase suivante et le dit a tous. */
+  avancerPartie(partieId: string): void {
+    const partie = this.parties.get(partieId) ?? this.partie(partieId)?.partie
+    if (!partie) throw new Error(`partie inconnue : ${partieId}`)
+    partie.avancer()
+    this.diffuserInstantanes(partie)
+  }
+
+  /** La partie finit (derniere manche, ou moins de deux joueurs) : l'instantane `fin`, PUIS `partie.terminee` (la salle est libre). */
+  terminerPartie(partieId: string): void {
+    const trouvee = this.partie(partieId)
+    if (!trouvee) throw new Error(`partie inconnue : ${partieId}`)
+    trouvee.partie.seq += 1
+    trouvee.partie.terminer()
+    this.diffuserInstantanes(trouvee.partie)
+    this.back.terminerPartie(trouvee.code)
+  }
+
   // ------------------------------------------------------------------------------------------------- messages envoyes
 
   private diffuser(code: string, entree: EvenementJournal): void {
+    // La partie nait au lancement, avec les membres de CE moment ; un membre parti ne devine plus.
+    if (entree.evenement.nom === 'partie.lancee') this.partie(entree.evenement.donnees.partieId)
+    if (entree.evenement.nom === 'membre.parti') {
+      const { membreId } = entree.evenement.donnees
+      for (const partie of this.parties.values()) partie.partir(membreId)
+    }
     for (const [connexion, etat] of this.connexions) {
       if (etat.suivi?.code !== code) continue
       this.envoyerEvenement(connexion, code, entree)
@@ -261,7 +441,10 @@ export class FauxTempsReel {
     entete: { id?: string | undefined; seq?: number } = {},
   ): void {
     const trame = JSON.stringify({ v: 1, type, ...entete, payload })
-    this.envoyes.push(JSON.parse(trame) as Enveloppe)
+    const enveloppe = JSON.parse(trame) as Enveloppe
+    this.envoyes.push(enveloppe)
+    const joueurId = this.connexions.get(connexion)?.joueurId
+    if (joueurId) this.recuPar.set(joueurId, [...(this.recuPar.get(joueurId) ?? []), enveloppe])
     connexion.envoyer(trame)
   }
 }
