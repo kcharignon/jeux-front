@@ -96,12 +96,16 @@ test("l'hote lance, tout le monde passe au jeu, rejoue, puis retourne a la salle
   await expect(tom.page.getByRole('button', { name: /^Lancer/ })).toHaveCount(0)
 
   await page.getByRole('button', { name: 'Lancer Dessine des mots' }).click()
-  for (const p of [page, tom.page]) {
-    await expect(p).toHaveURL(ADRESSE_JEU, VITE)
-    await expect(p.getByRole('heading', { level: 1, name: 'Dessine des mots' })).toBeVisible()
-    await expect(p.getByText('La partie est en cours.')).toBeVisible()
-    await verifierSansDebordement(p)
-  }
+  // Lea est la premiere arrivee : elle dessine en premier, Tom attend qu'elle choisisse
+  await expect(page).toHaveURL(ADRESSE_JEU, VITE)
+  await expect(
+    page.getByRole('heading', { level: 1, name: 'Choisis un mot à dessiner.' }),
+  ).toBeVisible()
+  await expect(tom.page).toHaveURL(ADRESSE_JEU, VITE)
+  await expect(
+    tom.page.getByRole('heading', { level: 1, name: 'Léa choisit un mot…' }),
+  ).toBeVisible()
+  for (const p of [page, tom.page]) await verifierSansDebordement(p)
   await verifierAccessibilite(tom.page)
 
   // La partie finit : l'hote peut rejouer, l'autre attend ; tous deux peuvent retourner a la salle
@@ -118,8 +122,12 @@ test("l'hote lance, tout le monde passe au jeu, rejoue, puis retourne a la salle
   await verifierAccessibilite(tom.page)
 
   await page.getByRole('button', { name: 'Rejouer' }).click()
-  for (const p of [page, tom.page])
-    await expect(p.getByRole('heading', { level: 1, name: 'Dessine des mots' })).toBeVisible(VITE)
+  await expect(
+    page.getByRole('heading', { level: 1, name: 'Choisis un mot à dessiner.' }),
+  ).toBeVisible(VITE)
+  await expect(
+    tom.page.getByRole('heading', { level: 1, name: 'Léa choisit un mot…' }),
+  ).toBeVisible(VITE)
 
   // Seconde fin : retour a la salle, qui est de nouveau libre
   back.terminerPartie(CODE)
@@ -146,7 +154,9 @@ test('recharger en pleine partie ramene au jeu ; un invite qui arrive en retard 
   // Rechargement : meme ecran, meme partie
   await page.reload()
   await expect(page).toHaveURL(ADRESSE_JEU, VITE)
-  await expect(page.getByRole('heading', { level: 1, name: 'Dessine des mots' })).toBeVisible()
+  await expect(
+    page.getByRole('heading', { level: 1, name: 'Choisis un mot à dessiner.' }),
+  ).toBeVisible()
 
   // Retour a la salle : la partie est la, « Retour dans la partie » est le bouton principal et ramene au jeu
   await page.getByRole('button', { name: 'Retour à la salle' }).click()
@@ -163,7 +173,9 @@ test('recharger en pleine partie ramene au jeu ; un invite qui arrive en retard 
   // Un troisieme joueur ouvre le lien d'invitation apres le lancement : il regarde, sur l'ecran de jeu
   const zoe = await autreJoueur(browser, baseURL, back, tempsReel, 'Zoé')
   await expect(zoe.page).toHaveURL(ADRESSE_JEU, VITE)
-  await expect(zoe.page.getByRole('heading', { level: 1, name: 'Dessine des mots' })).toBeVisible()
+  await expect(
+    zoe.page.getByRole('heading', { level: 1, name: 'Léa choisit un mot…' }),
+  ).toBeVisible()
   await zoe.contexte.close()
   await tom.contexte.close()
 })
