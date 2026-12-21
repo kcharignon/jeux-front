@@ -430,6 +430,61 @@ describe('lireMessageServeur : un message de partie abime est jete, champ par ch
     expect(lire(fixer(message, chemin, valeur))).toBeNull()
   })
 
+  it('le mot et les propositions ne sont gardes que la ou le protocole les promet', () => {
+    const lu = (
+      chemin: string,
+      valeur: unknown,
+      base = 'valide-devineur-pendant-le-dessin.json',
+    ) => {
+      const message = lire(fixer(exemple('game.snapshot', base), chemin, valeur))
+      expect(message).toMatchObject({ type: 'game.snapshot' })
+      return (message as { vue: { mot: string | null; propositions: string[] | null } }).vue
+    }
+    // Un devineur (ou un spectateur) a qui un serveur fautif enverrait le mot : il n'entre pas dans l'etat
+    expect(lu('payload.vue.mot', 'jet-ski').mot).toBeNull()
+    expect(lu('payload.vue.propositions', ['a', 'b', 'c']).propositions).toBeNull()
+    expect(lu('payload.vue.role', 'spectateur').mot).toBeNull()
+    // ... meme a la phase du choix, ou pendant la fin
+    expect(lu('payload.vue.phase', 'choix').mot).toBeNull()
+    expect(lu('payload.vue.phase', 'fin').mot).toBeNull()
+    // Le dessinateur garde le mot pendant le dessin et tout le monde a la revelation
+    const dessinateur = fixer(
+      fixer(
+        exemple('game.snapshot', 'valide-devineur-pendant-le-dessin.json'),
+        'payload.vue.role',
+        'dessinateur',
+      ),
+      'payload.vue.mot',
+      'jet-ski',
+    )
+    expect(lire(dessinateur)).toMatchObject({ vue: { mot: 'jet-ski' } })
+    const revelation = fixer(
+      fixer(
+        exemple('game.snapshot', 'valide-devineur-pendant-le-dessin.json'),
+        'payload.vue.phase',
+        'revelation',
+      ),
+      'payload.vue.mot',
+      'jet-ski',
+    )
+    expect(lire(revelation)).toMatchObject({ vue: { mot: 'jet-ski' } })
+    // Les propositions : seulement le dessinateur qui choisit
+    const choix = fixer(
+      fixer(
+        fixer(
+          exemple('game.snapshot', 'valide-devineur-pendant-le-dessin.json'),
+          'payload.vue.role',
+          'dessinateur',
+        ),
+        'payload.vue.phase',
+        'choix',
+      ),
+      'payload.vue.propositions',
+      ['a', 'b', 'c'],
+    )
+    expect(lire(choix)).toMatchObject({ vue: { propositions: ['a', 'b', 'c'] } })
+  })
+
   it('le dessin : une liste d’actions vide, trop longue ou illisible est jetee', () => {
     const base = () => exemple('game.dessin', 'valide-le-dessin-deja-fait.json')
     expect(lire(fixer(base(), 'payload.actions', 'trait'))).toBeNull()

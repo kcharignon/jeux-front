@@ -87,6 +87,7 @@ export const fr = {
     choisis: 'Choisis un mot à dessiner.',
     choisisAide: 'Les autres ne le voient pas.',
     choisit: '{pseudo} choisit un mot…',
+    choisitAide: 'Tu devines son dessin dans un instant.',
     // Dessiner et deviner
     dessine: 'Dessine : {mot}',
     dessineAide: 'Les autres voient ton dessin se faire.',

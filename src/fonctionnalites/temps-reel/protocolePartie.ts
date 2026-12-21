@@ -180,7 +180,12 @@ function lirePoints(valeur: unknown): Record<string, number> | null | undefined 
 const PHASES: readonly string[] = ['choix', 'dessin', 'revelation', 'fin']
 const ROLES: readonly string[] = ['dessinateur', 'devineur', 'spectateur']
 
-/** La vue, reconstruite champ par champ : un champ que le serveur enverrait en plus (le mot a la mauvaise phase) n'y entre jamais. */
+/**
+ * La vue, reconstruite champ par champ : un champ que le serveur enverrait en plus n'y entre jamais. En particulier le MOT et les
+ * trois propositions : meme si le serveur les envoyait a la mauvaise personne ou a la mauvaise phase (un bogue de son cote), ils
+ * ne sont gardes que la ou le protocole les promet — le mot au dessinateur pendant `dessin` et a tous a la `revelation`, les
+ * propositions au dessinateur pendant le `choix` — et ne peuvent donc pas atteindre l'ecran d'un devineur.
+ */
 export function lireVue(valeur: unknown): VueJeu | null {
   if (!estObjet(valeur)) return null
   const v = valeur
@@ -193,11 +198,16 @@ export function lireVue(valeur: unknown): VueJeu | null {
   if (joueurs === null) return null
   let propositions: string[] | null = null
   if (v.propositions !== null) {
-    propositions = lireListe(v.propositions, 3, (mot) => lireTexteBorne(mot, 80))
-    if (propositions === null || propositions.length !== 3) return null
+    const lues = lireListe(v.propositions, 3, (mot) => lireTexteBorne(mot, 80))
+    if (lues === null || lues.length !== 3) return null
+    if (v.role === 'dessinateur' && v.phase === 'choix') propositions = lues
   }
-  const mot = v.mot === null ? null : lireTexteBorne(v.mot, 80)
-  if (v.mot !== null && mot === null) return null
+  let mot: string | null = null
+  if (v.mot !== null) {
+    const lu = lireTexteBorne(v.mot, 80)
+    if (lu === null) return null
+    if (v.phase === 'revelation' || (v.role === 'dessinateur' && v.phase === 'dessin')) mot = lu
+  }
   if (!(v.indice === null || (estTexte(v.indice) && /^[_-]{1,80}$/.test(v.indice)))) return null
   if (!estEntierBorne(v.dessinCompte, 400)) return null
   const tentatives = lireListe(v.mesTentatives, 100, lireTentative)

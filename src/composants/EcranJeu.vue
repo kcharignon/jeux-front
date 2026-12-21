@@ -201,7 +201,6 @@ watch(
         :pseudos="pseudos"
         :moi="moi"
         :dessinateur="vue.dessinateur"
-        :points="phase === 'revelation'"
       />
 
       <PartieChoix
@@ -210,6 +209,9 @@ watch(
         :choisi="motEnvoye"
         @choisir="choisir"
       />
+      <p v-if="phase === 'choix' && vue && vue.propositions === null" class="text-doux">
+        {{ t('partie.choisitAide') }}
+      </p>
 
       <PartieDessin
         v-else-if="phase === 'dessin' && vue && partie"

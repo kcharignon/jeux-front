@@ -297,6 +297,17 @@ describe('dessin : un devineur', () => {
     composant.unmount()
   })
 
+  it('pendant que le dessinateur choisit, les autres sont prevenus qu’ils devineront bientot', () => {
+    const composant = ecran({
+      vue: { phase: 'choix', role: 'devineur', dessinateur: LEA, propositions: null, indice: null },
+    })
+    expect(composant.text()).toContain('Tu devines son dessin dans un instant.')
+    expect(composant.findAll('button').map((b) => b.text())).toEqual(
+      ['', 'Retour à la salle'].slice(1),
+    )
+    composant.unmount()
+  })
+
   it('les pastilles disent qui dessine et qui a trouve, avec des mots', () => {
     const composant = ecran({
       vue: {

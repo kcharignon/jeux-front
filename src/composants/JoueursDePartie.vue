@@ -1,21 +1,19 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 
-import { libellePoints, pseudoDe } from '../fonctionnalites/jeu/partie'
+import { pseudoDe } from '../fonctionnalites/jeu/partie'
 import type { VueJeu } from '../fonctionnalites/temps-reel/protocolePartie'
 import { t } from '../i18n'
 import UiEtiquette from './UiEtiquette.vue'
 
 // Les joueurs de la partie, en pastilles qui passent a la ligne. Qui dessine et qui a deja trouve se DIT en mots (« dessine »,
-// « a trouvé ») : jamais la couleur seule. Les points ne se montrent qu'entre deux dessins (le classement n'est pas un secret,
-// mais il distrait pendant qu'on cherche).
+// « a trouvé ») : jamais la couleur seule. Pas de points ici : la révélation les donne en liste, la fin en classement.
 const props = defineProps<{
   joueurs: VueJeu['joueurs']
   pseudos: ReadonlyMap<string, string>
   /** Mon identifiant public (mot « toi »). */
   moi: string | null
   dessinateur: string | null
-  points?: boolean
 }>()
 
 const lignes = computed(() =>
@@ -58,7 +56,6 @@ const lignes = computed(() =>
         </svg>
         {{ t('partie.aTrouve') }}
       </span>
-      <span v-if="points" class="text-xs text-doux">{{ libellePoints(joueur.points) }}</span>
     </li>
   </ul>
 </template>
