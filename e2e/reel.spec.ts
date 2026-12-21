@@ -191,8 +191,7 @@ test('parcours reel : changer de pseudo en salle (autre navigateur, meme place),
     // Lea voit le nouveau nom a la meme place (2e), annonce comme un changement et non un depart
     const noms = lea.page.getByRole('list', { name: 'Joueurs dans la salle' }).locator('bdi')
     await expect(noms).toHaveText([pseudoLea, `Tomas${marque}`], { timeout: 10_000 })
-    // (« On te reconnecte… » est aussi un status : ici le WebSocket est refuse par le back, l'origine de ce serveur d'essai n'etant
-    // pas dans REALTIME_ORIGINES, et la salle se lit alors en repli)
+    // (plusieurs `status` coexistent dans la salle : on cible celui de l'annonce)
     await expect(
       lea.page.getByRole('status').filter({ hasText: 's’appelle maintenant' }),
     ).toContainText(`${pseudoTom} s’appelle maintenant Tomas${marque}.`)
